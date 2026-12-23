@@ -1,10 +1,47 @@
 <!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><link rel="manifest" href="/manifest.webmanifest"><link rel="icon" href="/192.png"><meta name="theme-color" content="#08131d"><title>LVD • Sound desk</title>
 <style>
 *{box-sizing:border-box}body{background:#08131d;color:#eef5f9;font:15px/1.45 system-ui;margin:auto;max-width:1250px;padding:18px}header,nav,.row{display:flex;align-items:center;gap:7px;flex-wrap:wrap}header{justify-content:space-between}b,small,summary{color:#7ee7ca}small{font:12px monospace;letter-spacing:1px}h1{font-size:26px;margin:3px 0}h2{font-size:19px;margin:4px 0 12px}p,label{color:#aec3d3}button,select,input,textarea{background:#1d3346;color:inherit;border:1px solid #314b60;border-radius:9px;padding:11px;font:inherit;max-width:100%}button,summary{cursor:pointer;font-weight:600}button:hover,.on{background:#79e7ca;color:#09231f}nav{margin:18px 0}section,article{background:#102134;border:1px solid #263f54;border-radius:16px;padding:16px;margin-bottom:12px}main{display:grid;grid-template-columns:1.8fr 1fr;gap:14px}main>*{min-width:0}iframe{border:none;width:100%;height: min(61vh,580px);display:block}textarea,input:not([type=checkbox]),select{width:100%;display:block;margin:4px 0 12px;background:#091927;color:white}textarea{min-height:90px}label{display:block;font-size:14px}summary{padding:9px 0}em{font:13px system-ui;color:#ffc479}#map{position:relative}#fallback{position:absolute;top:36%;width:100%;text-align:center;pointer-events:none}.path{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:10px 0}.path button{font-size:14px}hr{border:0;border-top:1px solid #314b60;margin:18px 0}input[type=checkbox]{accent-color:#78ebcc;width:18px;height:18px;vertical-align:middle}#save{font-size:12px;color:#ffc479} @media(max-width:760px){main{display:block}body{padding:10px}button{font-size:13px;padding:10px}section{padding:12px}iframe{height:390px}nav{gap:4px}nav button{flex:auto}}@media print{body,article{background:white;color:black}header,nav,main,#save{display:none!important}#paper{display:block!important;white-space:pre-wrap}article{break-inside:avoid}}
+
+#room button,#positions{font-size:13px;padding:9px 11px}
+#shots{margin:10px 0;gap:5px}
+#room #positions{width:auto;flex:1;min-width:116px;margin:0}
+#sceneHead b{margin-right:auto}
+#map{border-radius:10px;overflow:hidden;background:#091826}
+#viewHint{font-size:14px;margin:10px 0 4px;color:#d3e5ef}
+#help{color:#aac0d1;font-size:12px;margin-top:8px}
+#room:not(:has(#cables:checked)) :is(#routePanel,#zones){display:none}
+#room #frame{flex:1;min-width:80px;margin:0;padding:0;accent-color:#7ee7ca}
+#stamp{font:12px monospace;color:#7ee7ca}
+#walkbar,#routePanel{margin-bottom:9px}
+#room.expanded{position:fixed;inset:0;z-index:9;margin:0;border:0;border-radius:0;display:flex;flex-direction:column;overflow:auto;padding:12px}
+#room.expanded #map{flex:1 0 220px}
+#room.expanded iframe{height:100%;position:absolute;inset:0}
+#room.expanded :is(#zones,#help){display:none}
+body:has(#room.expanded){overflow:hidden}
+#room #shots .on,#room #positions.on{background:#79e7ca;color:#09231f}
+@media(max-width:760px){#room #shots button{flex:1 0 auto}#shots{margin:6px 0}#room #positions{flex:2 0 120px}#room button,#room #positions{padding:9px;font-size:12px}#viewHint{font-size:13px}}
+@media(max-height:520px){#room.expanded #viewHint{display:none}#room.expanded{padding:5px}#room.expanded #map{flex-basis:155px}}
 </style>
 <header><div><small>LVD CUREPIPE　/　AUDIO 01</small><h1>Sound desk</h1></div><div class=row><button onclick="backup()">↓ Backup</button><button onclick="file.click()">Import</button><input type=file id=file hidden style="display:none" accept=".json"><button onclick="printAll()">Print sheets</button></div></header><small id=offline>Connecting…</small> <button hidden id=install>Install</button><div id=save></div>
 <nav id=tabs></nav>
-<main><div><section id=room><div class=row><b>Auditorium</b> <em>Demo wiring · all runs and locations unverified</em></div><div class=row><button onclick="$('model').contentWindow.tour?.('site')">Grounds</button><button onclick="$('model').contentWindow.tour?.('aerial')">Aerial</button><button onclick="$('model').contentWindow.tour?.('entry')">Entrance</button><button onclick="$('model').contentWindow.tour?.('booth')">Booth</button><button onclick="$('model').contentWindow.tour?.('mixer')">X32</button><button onclick="$('model').contentWindow.tour?.('video')">Video desk</button><button onclick="$('model').contentWindow.tour?.('hall')">Hall</button><button onclick="$('model').contentWindow.tour?.('balcony')">Balcony</button><label><input type=checkbox id=cables onchange="$('model').contentWindow.traces?.(this.checked)"> Wiring</label></div><small>Separate aerial study · Scale estimated · Equipment positions and routes are approximate.</small><select aria-label="Trace route"  id=route onchange="traceRun(+this.value)"></select><div id=legend style="font-size:12px"></div><div class=row id=trace></div><div id=map><iframe id=model title="LVD auditorium"></iframe><div id=fallback>Opening 3D • WebGL required<br>Use the equipment buttons below if unavailable.</div></div><div class=row id=zones></div><p><button onclick="$('model').contentWindow.tour?.('top')">Top</button> <button onclick="$('model').contentWindow.tour?.('orbit')">Orbit reset</button> Drag to orbit · Pinch to zoom · Tap a label to trace connected paths. Illustrative corridors only.</p></section><div id=left></div></div><div id=right></div></main><div hidden id=paper></div>
+<main><div><section id=room><div class=row id=sceneHead><b>Studio survey</b>
+<label><input type=checkbox id=cables onchange="$('model').contentWindow.traces?.(this.checked)"> Demo wiring</label>
+<button id=expand onclick="expandRoom()">Expand</button></div>
+<div class=row id=shots>
+<button data-view="across">Across hall</button><button data-view="booth">Studio</button><button data-view="walk">Walkthrough</button><button data-view="plan">Cutaway</button>
+<select aria-label="More camera positions" id=positions onchange="go(this.value)">
+<option disabled value="" selected>More views</option>
+<optgroup label="Ground floor"><option value="doors">Double doors</option><option value="reverse">Looking back</option><option value="video">Video desk</option><option value="mixer">X32 desk</option><option value="hall">Stage</option><option value="foyer">Foyer</option></optgroup>
+<optgroup label="Upstairs"><option value="balcony">From balcony</option><option value="upper">Rear enclosure</option></optgroup>
+<optgroup label="Overview"><option value="orbit">Hall cutaway</option><option value="top">Floor plan</option><option value="site">Grounds</option><option value="aerial">Aerial</option><option value="entry">Entrance</option></optgroup></select>
+</div>
+<div id=walkbar hidden><div class=row><button id=play onclick="playWalk()">Play</button><input type=range id=frame min=0 max=635 value=0 aria-label="Studio walkthrough frame" oninput="stopWalk();seek()"><output id=stamp></output></div></div>
+<div id=routePanel><select aria-label="Trace route" id=route onchange="traceRun(+this.value)"></select><div id=legend style="font-size:12px"></div><div class=row id=trace></div></div>
+<div id=map><iframe id=model title="LVD auditorium"></iframe><div id=fallback>Opening 3D • WebGL required</div></div>
+<div id=viewHint aria-live="polite"></div>
+<div class=row id=zones></div>
+<div id=help>Drag to orbit · Pinch to zoom · Select a view again to reset it.<br>Scale and equipment positions estimated. All wiring is illustrative.</div>
+</section><div id=left></div></div><div id=right></div></main><div hidden id=paper></div>
 <script>
 const $=id=>document.getElementById(id),esc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 let items=['Stage inputs','Stagebox','Behringer X32','House PA','Monitors','ATEM Mini series','OBS laptop','Recording','Yamaha S03','Network','Power'].map((name,i)=>({name,id:['IN','STB','MIX','PA','MON','VID','OBS','REC','KEY','NET','PWR'][i]+'-01',status:[2,5,6,8].includes(i)?'Reported':'To check'}))
@@ -27,10 +64,10 @@ let focusRun=-1,filterDevice=null,step=-1
 const colors=['#59fdd0','#5ad4ff','#ffaaff','#f2ab54','#ffe25b','#b59cff']
 const layers=['Audio','Cameras','Displays','Internet','CEB supply','LEDs']
 function network(){
- const nodes=d.items.map((a,i)=>({name:a.name,id:a.id,pos:[[0,2,1],[-4,.6,1],[-6.65,.97,-6.19],[-5,3,-1],[3,.6,-1],[-6.82,.84,-8.76],[-6.81,.84,-10.13],[4,1,-12],[-3,1,3],[5,3,-10],[-5,1,-10]][i]||[4,1,-3-(i-11)%9]}))
+ const nodes=d.items.map((a,i)=>({name:a.name,id:a.id,pos:[[0,2,1],[-4,.6,1],[-6.8,.97,2.18],[-5.2,3.28,.5],[3,.6,-1],[-6.97,.84,-.33],[-6.775,.84,-2.04],[-6.61,1.2,1.41],[-2.65,1.4,1.93],[5,3,-10],[-5,1,-10]][i]||[4,1,-3-(i-11)%9]}))
  const runs=d.paths.map(p=>[0,p])
  function extra(name,id,pos){return nodes.push({name,id,pos})-1}
- const cam=extra('Booth camera','CAM',[-5.73,1.59,-8.28]),split=extra('HDMI splitter','SPL',[-5,4,-12]),tv=extra('Balcony TV','TV',[-5,4,-6]),router=extra('Router','RTR',[-6.53,.9,-9.75]),panel=extra('Distribution board','DB',[-5,1,-7]),led=extra('Stage LEDs','LED',[0,5,2]),ctrl=extra('LED controller','CTL',[5,2,1])
+ const cam=extra('Booth camera','CAM',[-5.2,1.67,-.96]),split=extra('HDMI splitter','SPL',[-5,4,-12]),tv=extra('Balcony TV','TV',[-5.05,2.26,-5.68]),router=extra('Router','RTR',[-6.68,.94,.958]),panel=extra('Distribution board','DB',[-5,1,-7]),led=extra('Stage LEDs','LED',[0,5,2]),ctrl=extra('LED controller','CTL',[5,2,1])
  runs.push([1,[cam,5,6]],[2,[5,split,tv]],[3,[9,router,6]],[4,[10,panel,tv]],[4,[10,panel,ctrl,led]],[5,[ctrl,led]])
  return {nodes,runs}
 }
@@ -69,6 +106,7 @@ window.routeColors=colors
 function draw(){
 $('tabs').innerHTML=names.map((n,i)=>btn(n,'page='+i+';draw();scrollTo(0,0)',page===i)).join('')
 $('room').hidden=page!==0
+if(page)stopWalk()
 if(!page)requestAnimationFrame(()=>$('model').contentWindow?.onresize?.())
 $('zones').innerHTML=pins.map((i,j)=>btn(j+1+' · '+d.items[i].name,'pick('+i+')',sel===i)).join('')
 if(!page)paintRoom();let l='',r=page<3?sheet():''
@@ -85,6 +123,60 @@ $('file').onchange=async e=>{try{let x=JSON.parse(await e.target.files[0].text()
 function printAll(){let card=(title,a)=>'<article><strong>'+esc(title)+'</strong>\n'+Object.entries(a).map(([k,v])=>esc(k+' — '+v)).join('\n')+'</article>';$('paper').innerHTML='<h1>LVD Curepipe • Audio survey</h1>'+d.items.map(a=>card(a.id,a)).join('')+d.paths.map((p,i)=>card('Draft route '+(i+1),{path:p.map(j=>d.items[j].name).join(' → '),verification:d.questions[11]['route'+i]||'Pending'})).join('')+d.patch.filter(a=>Object.keys(a).length>1).map(a=>card('Input',a)).join('')+prompts.map((p,i)=>card(p,d.questions[i])).join('')+card('Incident history',d.history);window.print()}
 draw()
 
+const notes={
+ across:'2897 · 03:15 — The studio is under the gallery between the stage and the double doors.',
+ doors:'2896 · 00:00 — Enter beside the white partition, facing the rack at the far end.',
+ booth:'2896 · 00:03 — Video desk nearest the doors. The tiled pillar separates it from the mixer.',
+ reverse:'2896 · 00:14 — Looking back past the computer and switcher toward the seating.',
+ video:'2896 · 00:18 — The tripods stand on the hall side of the desk.',
+ mixer:'2896 · 00:11 — Console beside the computer. Controls and screen contents are illustrative.',
+ walk:'2896 · Estimated camera path. Drag the slider to compare with the video.',
+ plan:'Ground floor · Stage at the top, operators on the right, cameras inside the hall.',
+ hall:'Ground floor · Centre aisle looking toward the stage.',
+ balcony:'2897 · 01:36 — Rear gallery looking toward the stage.',
+ upper:'2897 · 01:49 — Separate framed enclosure upstairs. Its use is unconfirmed.',
+ foyer:'2898 · Foyer beside the studio side doors. Dimensions estimated.',
+ orbit:'Ground floor · Roof and upper seating removed to reveal equipment.',
+ top:'Floor plan · Stage at the bottom, studio on the left.',
+ site:'Separate exterior study · Building outline and forecourt based on the aerials.',
+ aerial:'Aerial study · Approximate scale and orientation.',
+ entry:'Entrance study · Looking toward the canopy.'
+}
+function expandRoom(){
+ const active=$('room').classList.toggle('expanded')
+ $('expand').textContent=active?'Close':'Expand'
+}
+addEventListener('keydown',e=>{if(e.key==='Escape'&&$('room').classList.contains('expanded'))expandRoom()})
+let animation=0
+function stopWalk(){cancelAnimationFrame(animation);animation=0;$('play').textContent='Play'}
+function seek(){
+ const frame=+$('frame').value
+ $('stamp').textContent=(frame/25).toFixed(2)+'s · '+frame+'/635'
+ $('model').contentWindow.seekFrame?.(frame)
+}
+function playWalk(){
+ if(animation)return stopWalk()
+ if(+$('frame').value===635)$('frame').value=0
+ const start=performance.now()-40*+$('frame').value
+ $('play').textContent='Pause'
+ const tick=now=>{
+  $('frame').value=Math.min(635,Math.floor((now-start)/40));seek()
+  if(+$('frame').value<635)animation=requestAnimationFrame(tick)
+  else stopWalk()
+ }
+ animation=requestAnimationFrame(tick)
+}
+function go(view){$('model').contentWindow.tour?.(view)}
+for(const b of document.querySelectorAll('[data-view]'))b.onclick=()=>go(b.dataset.view)
+window.highlightView=name=>{
+ stopWalk()
+ $('walkbar').hidden=name!=='walk'
+ if(name==='walk'){$('frame').value=0;seek()}
+ $('positions').value=['across','booth','walk','plan'].includes(name)?'':name
+ $('positions').classList.toggle('on',!!$('positions').value)
+ for(const b of document.querySelectorAll('[data-view]'))b.classList.toggle('on',b.dataset.view===name)
+ $('viewHint').textContent=notes[name]||''
+}
 $('model').src='/room'
 window.addEventListener('beforeinstallprompt',e=>{
   e.preventDefault()

@@ -1,7 +1,46 @@
-let tracing=false
+let currentView='across'
+// Keyed to 2896 at 25 fps. Eyes and aim points are estimates, in model coordinates.
+const track=[
+ [0,-8.14,1.6,-5.58,-6.94,1.31,-.5],
+ [25,-8.02,1.58,-4.51,-6.51,1.2,-.7],
+ [50,-8.13,1.58,-3.74,-7.07,1.04,.24],
+ [75,-8.16,1.56,-3.05,-6.65,1,-.15],
+ [100,-8.22,1.55,-2.17,-7.21,1.1,.77],
+ [125,-8.24,1.54,-1.36,-7.51,1.18,1.34],
+ [150,-8.24,1.52,-.55,-7.36,1,1.92],
+ [175,-8.22,1.52,.24,-7.8,.97,2.33],
+ [200,-8.2,1.52,.91,-8.19,.96,2.45],
+ [225,-8.1,1.54,1.45,-8.29,.94,2.49],
+ [240,-8.01,1.55,1.7,-7.15,.98,2.64],
+ [255,-7.96,1.58,1.82,-6.72,.95,2.22],
+ [280,-7.95,1.6,1.81,-6.64,1.01,1.91],
+ [300,-7.97,1.61,1.75,-6.61,.99,1.29],
+ [325,-8.07,1.61,1.54,-6.58,1.08,.38],
+ [350,-8.16,1.62,1.16,-6.59,1.1,-1.54],
+ [375,-8.15,1.6,.62,-6.51,1.04,-1.52],
+ [400,-8.04,1.58,.08,-6.67,.94,-.96],
+ [425,-7.84,1.58,-.34,-6.72,.93,-.85],
+ [450,-7.78,1.57,-.58,-6.68,.98,-.79],
+ [475,-7.76,1.58,-.66,-6.68,.98,-.94],
+ [500,-7.88,1.6,-.68,-6.64,.99,-1.28],
+ [525,-7.99,1.61,-.83,-6.8,.95,-1.69],
+ [550,-8,1.62,-1.02,-6.82,.99,-2.05],
+ [575,-7.88,1.62,-1.24,-6.81,.94,-2.15],
+ [600,-7.68,1.63,-1.44,-6.83,.9,-2.13],
+ [635,-7.57,1.65,-1.67,-6.76,.89,-2.05]
+]
+window.seekFrame=n=>{
+ if(currentView!=='walk')return
+ const j=track.findIndex(v=>v[0]>=n)
+ if(j<0)return
+ const a=track[Math.max(0,j-1)],b=track[j],t=j?(n-a[0])/(b[0]-a[0]):0
+ const point=a.map((v,k)=>v+(b[k]-v)*t)
+ pn.position.set(...point.slice(1,4))
+ mo.target.set(...point.slice(4))
+ mo.update()
+}
 window.traces=on=>{
  if(on&&ci.Grounds.visible)window.tour('orbit')
- tracing=on
  wires.visible=on
  document.body.classList.toggle('clean',!on)
  jh()
@@ -9,26 +48,40 @@ window.traces=on=>{
 const cleanStyle=document.createElement('style')
 cleanStyle.textContent='body.clean>button{display:none}'
 document.head.append(cleanStyle)
-window.tour=name=>{
- const exterior=["site","entry","aerial"].includes(name)
- for(const group of Object.values(ci))group.visible=exterior===(group===ci.Grounds)
- if(exterior){parent.document.getElementById("cables").checked=false;window.traces(false)}
- const [eye,target]={
+const views={
+ walk:[track[0].slice(1,4),track[0].slice(4)],
  site:[[47,54,54],[2,0,0]],
  aerial:[[0,79,.01],[0,0,0]],
- entry:[[20,2,15],[20,1.9,-6]],
- booth:[[-7.88,1.86,-6.28],[-6.52,.88,-8.82]],
- mixer:[[-7.55,1.58,-6.58],[-6.65,.92,-6.18]],
- video:[[-7.78,1.58,-9.22],[-6.58,.97,-9.16]],
- hall:[[0,1.68,-16],[0,1.9,1]],
- balcony:[[3,4.7,-17],[0,1.3,0]],
- orbit:[[10,24,13],[0,0,-9]],
- top:[[0,30,-8.99],[0,0,-9]]
- }[name]
- const inside=!exterior&&!['orbit','top'].includes(name)
- bc.visible=false
- for(const key of ['Ceiling','Stage wall','Right wall'])ci[key].visible=inside
- pn.position.set(...eye);mo.target.set(...target);mo.update();Ec()
+ entry:[[17,2,12],[20,1.9,-6]],
+ across:[[5.16,1.65,-1.65],[-5.84,1.81,-2.12]],
+ doors:[[-8.14,1.6,-5.58],[-6.94,1.31,-.5]],
+ booth:[[-8.16,1.56,-3.66],[-6.71,1.02,-.05]],
+ reverse:[[-8.19,1.69,2.31],[-6.46,.99,-.41]],
+ mixer:[[-7.96,1.68,1.48],[-6.58,.97,1.88]],
+ video:[[-7.87,1.59,-.77],[-6.58,.96,-.81]],
+ hall:[[0,1.68,-10],[0,2,1]],
+ balcony:[[-4.76,4.74,-11.83],[0,1.48,.4]],
+ upper:[[4.63,4.85,-16.62],[.48,4.25,-19.65]],
+ foyer:[[-10.4,1.56,-1.44],[-9.74,1.28,-6]],
+ orbit:[[14,21,-26],[0,0,-7]],
+ top:[[0,33,-9.99],[0,0,-10]],
+ plan:[[-5.85,8.26,-1.035],[-5.85,0,-1.03]]
 }
-ci.Grounds.visible=false
+window.tour=name=>{
+ if(!Object.hasOwn(views,name))return
+ currentView=name
+ const exterior=['site','entry','aerial'].includes(name)
+ const cut=['top','orbit','plan'].includes(name)
+ for(const [key,group] of Object.entries(ci)){
+  group.visible=exterior===(key==='Grounds')
+  if(cut&&['Studio frame','Upper side wall'].includes(key))group.visible=false
+  if(cut&&['Ceiling','Upper columns','PA','Mezzanine','Side galleries','Gallery seats','Upper enclosure','Rear','Right wall','Foyer'].includes(key))group.visible=false
+ }
+ if(exterior){parent.document.getElementById("cables").checked=false;window.traces(false)}
+ const [eye,target]=views[name]
+ bc.visible=false
+ pn.position.set(...eye);mo.target.set(...target);mo.update();Ec()
+ parent.highlightView?.(name)
+}
+window.tour('across')
 window.traces(false)

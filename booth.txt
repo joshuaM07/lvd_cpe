@@ -1,24 +1,47 @@
+// 2896, frames 0–635 and 2897, 4850–4900.
+// Looking from the workstations into the hall is +X. Stage is to the right (+Z).
 {
  st="Production"
- // Local coordinates across the desk, above floor, toward the audience
- const p=(u,y,d)=>[-6.65+d,y,-8.5-u]
- const box=(c,u,y,d,w,h,l)=>xe(c,...p(u,y,d),l,h,w)
+ const p=(z,y,d)=>[-6.8+d,y,z]
+ const box=(c,z,y,d,w,h,l)=>xe(c,...p(z,y,d),l,h,w)
  const rod=(c,a,b,r)=>rt(c,p(...a),p(...b),r)
- const black=0x151821,steel=0xb9c1ca,ink=0x080d15,slate=0x303543,white=0xeee6d4
- for(let i=-6;i<6;i++)for(let j=0;j<4;j++)
- box([0xb78e69,0xba9575,0xc49b78,0xb59579][(i*i+j)%4],i*.6+.3,.003,j*.58-1.01,.596,.006,.577)
- box(white,0,.45,.53,7.2,.9,.09)
- box(steel,0,.91,.53,7.22,.035,.22)
- box(white,0,2.61,.53,7.2,.12,.11)
- for(let u of [-3.56,-1.8,0.98,3.56]){
- box(white,u,1.74,.53,.045,1.72,.05)
+ const black=0x151821,steel=0xb9c1ca,ink=0x080d15,slate=0x303543,white=0xe3e4df
+ // Two work surfaces separated by the marble pier at Z=.5
+ for(const [lo,hi] of [[-2.48,.11],[.89,2.72]]){
+   let m=(lo+hi)/2,w=hi-lo
+   box(white,m,.458,.61,w,.916,.095)
+   box(white,m,.909,.503,w,.04,.28)
+   box(0xa7b0b9,m,.87,.369,w,.036,.015)
+   for(const z of [lo,hi])box(white,z,1.77,.57,.038,1.72,.038)
+   box(black,m,.75,0,w,.056,.81)
+   box(ink,m,.37,.34,w,.73,.035)
+   for(const z of [lo+.025,hi-.025])box(slate,z,.37,0,.04,.74,.77)
+   box(0x22242a,m,.379,-.392,w,.72,.022)
+   for(let z=lo+.04;z<hi;z+=.079)box(black,z,.375,-.41,.035,.7,.015)
  }
- for(let j=0;j<9;j++)box(j===4?0xa47b58:0xdacbb8,.98,.15+.3*j,.5,.28,.297,.26)
- for(let u of [-2.4,-.8,.8,2.4]){
- box(black,u,.75,0,1.595,.056,.81)
- box(ink,u,.37,.34,1.59,.73,.035)
- for(let k of [-.75,.75])box(slate,u+k,.37,0,.04,.74,.77)
+ box(white,-2.51,.475,-.08,.05,.95,1.48)
+ box(white,-2.51,.951,-.08,.059,.025,1.5)
+ st="Studio frame"
+ for(const d of [.57,.36])box(white,.13,2.734,d,5.45,.126,.048)
+ for(let z of [-2.31,.05,1.0,2.64])rod(steel,[z,2.72,.42],[z,2.76,-.99],.017)
+ st="Production"
+ // A shelf phone, screen stands and the two desktop work surfaces
+ box(steel,-.026,.95,.47,.113,.042,.132)
+ box(ink,-.026,1.055,.52,.083,.19,.055)
+ for(let i=0;i<4;i++)for(let j=-1;j<=1;j++)box(steel,-.026+j*.017,1.012+i*.016,.488,.011,.009,.004)
+ box(ink,-1.66,.813,.045,.055,.039,.095)
+ box(0x324087,1.63,.787,-.171,.149,.012,.17)
+ box(ink,1.63,.809,-.171,.05,.035,.085)
+ for(let u of [-2.1,-1.2,-.29,1.41,2.3]){
+   for(let j=1;j<=3;j++)Bt(new Kr(.16+j*.085,20).rotateX(-Math.PI/2),3286299,...p(u,.008+.001*j,-.75))
  }
+ for(let z of [-1.11,1.77])for(let j=1;j<=3;j++)
+   box(3286299,z,.009+j*.001,-.011,z<0?2.27+.13*j:1.62+.085*j,.001,.72+.125*j)
+
+ st="Studio frame"
+ box(white,.12,2.645,.57,5.32,.064,.075)
+ st="Production"
+ // Dell, router, multiview, switcher and console. Screens are schematic.
  function monitor(u,c){
  box(c,u,.79,.19,.29,.02,.18)
  box(c,u,.94,.22,.083,.31,.04)
@@ -31,31 +54,31 @@
  for(let k=0;k<2;k++)box(0x74c896,a+.12-k*.009,b-.01,.15,.005,.069+i*.015,.005)
  }
  }
- monitor(-.57,black);monitor(1.72,steel)
+ monitor(-1.13,black);monitor(1.41,steel)
  // Switcher and router
- box(black,.26,.8,-.17,.36,.043,.15)
+ box(black,-.33,.8,-.17,.36,.043,.15)
  for(let j=0;j<5;j++)for(let i=0;i<(j?16:8);i++)
- box(j?slate:[white,0xff6644,white,white,0x57e5a1,white,white,white][i],.099+(i+.5)*(j?.02:.04),.825,-.224+j*.025,j?.016:.035,.01,j?.014:.025)
- box(ink,1.25,.803,.12,.23,.048,.16)
+ box(j?slate:[white,0xff6644,white,white,0x57e5a1,white,white,white][i],-.491+(i+.5)*(j?.02:.04),.825,-.224+j*.025,j?.016:.035,.01,j?.014:.025)
+ box(ink,.958,.803,.12,.23,.048,.16)
  for(let i=0;i<4;i++){
- rod(black,[1.16+i*.06,.81,.19],[1.14+i*.073,1.04,.19],.007)
- box(0x70ffac,1.18+i*.012,.798,.038,.005,.004,.004)
+ rod(black,[.87+i*.06,.81,.19],[.85+i*.073,1.04,.19],.007)
+ box(0x70ffac,.89+i*.012,.798,.038,.005,.004,.004)
  }
- box(steel,1.63,.797,-.16,.36,.036,.23)
- box(ink,1.63,.796,-.16,.363,.004,.232)
+ box(steel,1.035,.797,-.16,.36,.036,.23)
+ box(ink,1.035,.796,-.16,.363,.004,.232)
  // Console
- box(slate,-2.31,.846,.02,.98,.134,.59)
- box(black,-2.31,.92,.022,.96,.02,.58)
+ box(slate,2.18,.846,.02,.98,.134,.59)
+ box(black,2.18,.92,.022,.96,.02,.58)
  for(let i=0;i<24;i++){
- let u=-2.754+i*.036+Math.floor(i/8)*.04
+ let u=1.736+i*.036+Math.floor(i/8)*.04
  box(steel,u,.933,-.141,.003,.005,.159)
  box(steel,u,.942,-.19+.016*(i*7%8),.021,.018,.036)
  box([0xffab47,0x39eebd,0x7d99ff][i>>3],u,.935,-.021,.027,.01,.022)
  for(let j=0;j<3;j++)rod(j===1?steel:slate,[u,.93,.02+j*.037],[u,.958,.02+j*.037],.011)
  }
- box(0x388ab2,-2.19,.939,.21,.22,.018,.133)
- for(let i=0;i<12;i++)box(0x80fdd8,-2.283+i*.017,.95,.187,.008,.005,.03+.006*(i*5%11))
- for(let u of [-2.3,-.56,1.83]){
+ box(0x388ab2,2.30,.939,.21,.22,.018,.133)
+ for(let i=0;i<12;i++)box(0x80fdd8,2.207+i*.017,.95,.187,.008,.005,.03+.006*(i*5%11))
+ for(let u of [-2.1,-.29]){
  rod(steel,[u,.065,-.75],[u,.44,-.75],.032)
  box(black,u,.456,-.75,.47,.09,.44)
  box(black,u,.758,-.97,.46,.58,.08)
@@ -65,12 +88,42 @@
  box(ink,v,.04,d,.05,.07,.05)
  }
  }
- for(let u of [-.22,.56]){
- for(let k of [-1,0,1])rod(black,[u,.99,.92],[u+k*.26,.025,k?1.09:.66],.019)
- rod(slate,[u,.83,.92],[u,1.52,.92],.024)
- box(black,u,1.59,.92,.17,.16,.24)
- rod(ink,[u,1.6,1],[u,1.6,1.19],.064)
- rod(0x405778,[u,1.6,1.19],[u,1.6,1.195],.049)
+ box(0x686976,-2.04,.801,.025,.38,.04,.26)
+ box(0x929398,-2.04,.824,.025,.36,.008,.247)
+ box(0x324087,-1.68,.785,.05,.19,.01,.22)
+ box(ink,1.426,.786,-.163,.31,.016,.13)
+ for(let j=0;j<5;j++)for(let i=0;i<14;i++)box(slate,1.29+i*.021,.796,-.21+j*.023,.018,.005,.018)
+ // Small fan above the auxiliary mixer
+ box(slate,2.5,1.088,-1.54,.21,.05,.26)
+ box(steel,2.48,1.276,-1.55,.075,.35,.34)
+ for(let j=0;j<3;j++)Bt(new eo(.158-.04*j,.006,6.29),ink,...p(2.434,1.276,-1.55))
+ for(let j=0;j<16;j++)rod(ink,[2.431,1.276,-1.55],[2.431,1.276+.157*Math.sin(j*Math.PI/8),-1.55+.157*Math.cos(j*Math.PI/8)],.003)
+ rod(ink,[2.414,1.276,-1.55],[2.45,1.276,-1.55],.042)
+ // Radio units and rack at the peach end wall
+ for(let i=0;i<2;i++){
+   box(black,2.26,.962+i*.067,.498,.445,.064,.21)
+   for(let k of [-1,1]){
+    box(0x7eac99,2.26+k*.117,.962+i*.067,.388,.076,.024,.004)
+    rod(ink,[2.26+k*.193,1.012,.59],[2.26+k*.24,1.3,.59],.007)
+   }
+ }
+ for(let z of [2.25,2.72])for(let d of [-1.77,-1.32])box(black,z,.53,d,.022,1.06,.022)
+ for(let y of [.12,.56,1.04])box(slate,2.485,y,-1.545,.49,.03,.47)
+ box(black,2.48,.624,-1.55,.408,.1,.35)
+ for(let i=0;i<10;i++)for(let j=0;j<4;j++)box(steel,2.35+.068*j,.688,-1.72+i*.037,.019,.027,.018)
+ // Tripod legs outside the partition. Lens axes point toward the stage
+ for(let z of [-.96,-.28]){
+  for(let i=0;i<3;i++){
+   const a=i*2.094,d=1.6+.32*Math.cos(a),u=z+.32*Math.sin(a)
+   rod(black,[z,1.21,1.6],[u,.03,d],.018)
+   rod(slate,[z,.74,1.6],[(u+z)/2,.63,(d+1.6)/2],.011)
+  }
+  rod(slate,[z,.92,1.6],[z,1.52,1.6],.027)
+  box(ink,z,1.54,1.6,.18,.11,.12)
+  rod(black,[z,1.52,1.6],[z-.24,1.34,1.46],.018)
+  rod(black,[z-.06,1.67,1.47],[z+.051,1.67,1.70],.105)
+  rod(ink,[z+.05,1.67,1.7],[z+.127,1.67,1.86],.064)
+  rod(0x405778,[z+.127,1.67,1.86],[z+.129,1.67,1.864],.05)
  }
 }
 // Separate aerial study. Image coordinates from wide shot, provisional scale.
@@ -101,7 +154,7 @@
  line(0xa49d93,607,650,744,597,3,.02)
  line(0xa5aa38,740,594,790,548,6,.85)
  line(0xa5aa38,790,548,808,554,6,.85)
- for(let [x,z,w,d,h,c] of [[746,349,196,141,7.4,0x535359],[856,341,24,119,7.4,0x535359],[873,350,10,47,7.4,0x535359],[683,448,85,57,3.9,0xe0dfd6],[773,436,94,34,3.8,0x444447]]){
+ for(let [x,z,w,d,h,c] of [[746,349,196,141,7.4,0x535359],[854,341,28,119,7.4,0x535359],[872,350,11,47,7.4,0x535359],[683,448,85,57,3.9,0xe0dfd6],[773,436,94,34,3.8,0x444447]]){
  block(0xe7e4d2,x,z,w,d,h)
  block(c,x,z,w,d,.13,h)
  for(let i of [-1,1]){

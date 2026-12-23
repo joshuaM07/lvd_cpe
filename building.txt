@@ -1,0 +1,190 @@
+{
+ const cream=0xf5ebd9,navy=0x1c2038,tile=0xd5c9b7,stone=0xa08060,glass=0x9db5c5,frame=0x242328
+ st="Floor"
+ xe(0x916f58,0,-.1,-10,17.8,.2,28)
+ // Restrict the tile texture to the exposed side passages.
+ for(let i of [-1,1])for(let r=0;r<35;r++)for(let k=0;k<4;k++){
+   xe([0xa77854,0xa47554,0xa97857][(k+r*7)%3],i*(6.1+k*.8),.001,3.6-r*.8,.794,.002,.794)
+ }
+ xe(0x868581,0,.002,-3.065,11.5,.004,2.77)
+ xe(0x898986,0,.002,-12.65,2.6,.004,16.4)
+ for(let i of [-1,1]){
+  xe(0xc19f77,i*3.49,.002,-12.65,4.36,.004,16.4)
+  for(let x of [1.27,1.16,1.05])xe(0x584941,i*x,.006,-12.65,.018,.005,16.4)
+ }
+ st="Rear"
+ xe(cream,0,3.25,-24.1,17.8,6.5,.2)
+ for(let x of [-5,0,5]){
+  xe(cream,x,2.51,-23.8,1.14,.35,.34)
+  xe(frame,x,2.41,-23.618,.93,.04,.02)
+  xe(0xeee2cd,x,5,-23.92,2.5,1.3,.06)
+  xe(navy,x,5.68,-23.89,2.74,.04,.06)
+ }
+ // A framed opening in the auditorium wall, looking out to the foyer
+ function door(z,w,double){
+   const x=-8.83
+   for(let edge of [-1,1])xe(frame,x,1.31,z+edge*w/2,.16,2.62,.065)
+   for(let y of [.04,.91,2.12,2.59])xe(frame,x,y,z,.15,.08,w)
+   xe(frame,x,.464,z,.085,.9,w)
+   xe(glass,x,1.74,z,.02,1.66,w)
+   if(double)xe(frame,x,1.06,z,.125,2.12,.085)
+   const u=double?z+.06:z+w/2-.08
+   for(let k=0;k<14;k++){
+    const end=t=>[x+.11+Math.sin(t*Math.PI/14)*.12,1.01+.17*Math.cos(t*Math.PI/14),u]
+    rt(on,end(k),end(k+1),.014)
+   }
+ }
+ st="Left wall"
+ door(-4.13,1.93,true);door(-7.24,1.02,false)
+ for(let [a,b,c] of [[-24,-7.75,0xa2ab8c],[-6.73,-5.095,cream],[-3.165,1.05,0xc8c9c6],[1.05,4,0xe6b789]]){
+  xe(c,-8.97,1.4,(a+b)/2,.15,2.8,b-a)
+  xe(0x897268,-8.88,.065,(a+b)/2,.04,.13,b-a)
+ }
+ xe(0xc8c9c6,-8.74,1.4,-2.97,.32,2.8,.38)
+ xe(0xc8c9c6,-8.74,1.4,.5,.32,2.8,.38)
+ xe(0xe6b789,-7.32,1.4,2.85,3.16,2.8,.09)
+ // Lobby counter and opposite row of glazing visible from inside the room
+ st="Foyer"
+ xe(cream,-10.61,-.08,-5.17,3.42,.16,10.96)
+ xe(cream,-10.61,2.84,-5.17,3.42,.12,10.96)
+ for(let z of [.25,-10.6])xe(cream,-10.61,1.4,z,3.42,2.8,.1)
+ xe(0xb6c6cd,-12.32,1.4,-5.17,.06,2.8,10.94)
+ for(let i=0;i<=10;i++)xe(frame,-12.25,1.4,.2-i*1.08,.11,2.8,.07)
+ for(let y of [.1,2.38,2.73])xe(frame,-12.25,y,-5.17,.12,.11,10.94)
+ for(let y of [.81,1.04])xe(navy,-10.59,y,.19,3.33,.044,.05)
+ xe(0xb98a64,-10.6,1.26,.16,2,2.4,.06)
+ xe(0x4d3932,-10.6,.5,-.84,2.25,1,.58)
+ for(let j=-1;j<2;j++){
+  xe(0x896f57,-10.6+j*.727,.52,-1.14,.684,.84,.03)
+  for(let k=0;k<5;k++)for(let h=0;h<3;h++)xe([0xf3deb7,navy,0x8a534d,0x71948a][(k+h+j+1)%4],-10.86+j*.727+k*.13,.23+h*.27,-1.17,.115,.19,.022)
+ }
+ for(let j=0;j<6;j++)xe(Vs,-10.6,2.752,-.65-1.78*j,.29,.05,.29)
+ rn[glass].transparent=true;rn[glass].opacity=.21;rn[glass].depthWrite=false
+ st="Right wall"
+ xe(0xb5b58e,8.99,1.4,-10,.18,2.8,28)
+ // Large coloured wall panels along the stair aisle
+ for(let z of [-1.9,-5.1,-8.3,-11.5]){
+   for(let k=0;k<16;k++)xe((z==-5.1?[0x5264ab,0x6c96c7,0xaccedc,0xcadada]:[0xb2c993,0xd6dda3,0xe2e0b2,0xede5c8])[Math.min(3,Math.floor(Math.min(k,15-k)/2))],8.87,.19+.15*k,z,.05,.151,1.95)
+ }
+ for(let i of [-1,1]){
+  st="Upper side wall"
+  xe(0xc3baa5,i*8.99,4.65,-10,.18,3.7,28)
+  for(let z of [-2.15,-5.2,-8.25,-11.3,-16,-20]){
+   xe(frame,i*8.75,5.75,z,.04,.045,1.64)
+   for(let j=0;j<22;j++)xe(j%2?0xf4ecdc:0xd9d1c4,i*(8.72+j%2*.048),5.07,z-.702+j*.067,.098,1.29,.069)
+  }
+  for(let z of [-.51,-6.72,-14]){
+   xe(cream,i*8.67,5.24,z,.36,.37,1.04)
+   xe(frame,i*8.48,5.14,z,.034,.05,.87)
+  }
+  for(let z of [.5,-5.5,-11.5,-17.5,-23.5]){
+   st="Columns"
+   for(let j=0;j<9;j++){
+    const y=j*.31+.155
+    xe([tile,0xd8cebe,0xdad1c0][j%3],i*5.98,y,z,.69,.309,.715)
+   }
+   xe(stone,i*5.98,1.12,z,.702,.132,.726)
+   st="Upper columns"
+   xe(cream,i*5.98,4.83,z,.62,3.34,.68)
+  }
+  st="Side galleries"
+  // Stair opening along the far side wall
+  xe(cream,i*6.53,2.98,-10.58,2.1,.36,26.84)
+  for(let [a,b] of i<0?[[-24,2.84]]:[[-24,-16.9],[-12.35,2.84]])xe(cream,i*8.24,2.98,(a+b)/2,1.32,.36,b-a)
+  xe(cream,i*5.48,2.89,-4.3,.18,.56,14.30)
+  xe(navy,i*5.379,2.89,-4.3,.04,.127,14.30)
+  Hs(i*5.52,2.78,0,-14.28,13)
+  for(let z of [1.6,-2.5,-8.5]){
+   xe(cream,i*5.35,2.89,z,.06,.46,.46)
+   for(let k of [-1,1]){
+    rt(navy,[i*5.3,2.69,z+k*.2],[i*5.3,3.09,z-k*.2],.013)
+    xe(navy,i*5.3,2.89,z+k*.2,.024,.41,.024)
+    xe(navy,i*5.3,2.89+.2*k,z,.024,.024,.42)
+   }
+  }
+  for(let j=0;j<9;j++)xe(Vs,i*7.53,2.775,1.6-j*2.92,.107,.045,.88)
+  st="PA"
+  for(let z of [.5,-5.5]){
+   xe(ut,i*5.2,3.28,z,.47,.81,.43,i*.23)
+   xe(0x1b2026,i*5.2,3.28,z-.23,.424,.736,.03,i*.23)
+   xe(ut,i*5.48,2.42,z-.43,.49,.35,.31)
+   rt(ut,[i*5.32,2.68,z],[i*5.68,2.38,z-.38],.035)
+  }
+  // Suspended TVs at aisle columns
+  xe(frame,i*5.05,2.26,-5.68,1.15,.668,.071)
+  xe(0x172333,i*5.05,2.26,-5.637,1.09,.609,.023)
+  rt(frame,[i*5.65,2.57,-5.68],[i*5.04,2.31,-5.68],.04)
+ }
+ st="Stairs"
+ for(let j=0;j<18;j++){
+  let z=-12.48-j*.246,y=(j+1)*3.16/18
+  xe(0xd7c6ae,8.22,y-.1,z,1.28,.2,.247)
+  xe(cream,8.22,y,z+.115,1.28,.018,.025)
+  if(j%3===0)xe(cream,7.61,y+.47,z,.036,1,.036)
+ }
+ for(let j=0;j<6;j++)rt(cream,[7.61,.36+.15*j,-12.48],[7.61,3.35+.15*j,-16.66],.018)
+ Hs(7.59,-12.35,0,-4.55,5)
+ st="Mezzanine"
+ xe(0xadb1b6,0,3,-17.75,10.98,.32,12.5)
+ Hs(-5.49,-11.5,10.98,0,10)
+ for(let x of [-4.42,4.42]){
+  Bt(new eo(.125,.014,6.29),cream,x,3.68,-11.455)
+  for(let j of [-1,1])rt(cream,[x+.48*j,3.21,-11.46],[x-.48*j,4.15,-11.46],.014)
+ }
+ for(let x of [-1.43,1.43])xe(cream,x,1.42,-11.61,.11,2.84,.13)
+ for(let j=0;j<11;j++)xe(on,0,2.819,-11.7-j*1.16,11,.037,.036)
+ for(let j=0;j<26;j++)xe(0x989ca3,0,3.161,-11.62-j*.3,10.86,.003,.01)
+ // Low louvres across the recessed stage wall
+ st="Stage wall"
+ for(let j=0;j<5;j++){
+  const x=(j-2)*.996
+  xe(0x36352e,x,1.125,3.62,.986,1.03,.08)
+  for(let i=0;i<12;i++)xe(0x504b40,x,.668+i*.081,3.57,.96,.017,.026)
+  xe(0xa99d84,x-.487,1.125,3.55,.017,1.05,.04)
+ }
+ // Rear booth, slanted front frame and passage behind it. No AV assignment assumed.
+ st="Upper enclosure"
+ xe(tile,0,3.63,-19.58,5.78,.94,.144)
+ xe(cream,0,4.12,-19.58,5.86,.07,.44)
+ for(let i of [-1,1]){
+  xe(cream,2.82*i,3.64,-20.73,.07,.96,2.29)
+  xe(0x202338,2.82*i,5.18,-20.95,.065,2.13,1.75)
+  rt(cream,[2.82*i,4.13,-19.5],[2.82*i,6.4,-20.1],.039)
+  for(let z of [-20.1,-21.83])xe(cream,2.82*i,4.8,z,.07,3.26,.07)
+  for(let y of [4.13,5.86,6.36])xe(cream,2.82*i,y,-20.96,.081,.062,1.8)
+ }
+ for(let j=0;j<6;j++){
+   let x=-2.35+j*.94
+   xe(cream,x,3.64,-21.83,.94,.96,.068)
+   xe(navy,x,5.23,-21.83,.94,2.22,.05)
+   xe(cream,x-.47,4.79,-21.83,.057,3.25,.076)
+ }
+ for(let y of [4.12,5.86,6.36])xe(cream,0,y,-21.83,5.68,.058,.076)
+
+ // Subtle stone variation on the pier tiles and glossy aisle surfaces.
+ const c=document.createElement('canvas')
+ c.width=c.height=256
+ const ctx=c.getContext('2d')
+ if(ctx){
+  let seed=743
+  const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
+  ctx.fillStyle='#f8f8f8';ctx.fillRect(0,0,256,256)
+  for(let n=0;n<84;n++){
+   let u=random()*480-190
+   ctx.beginPath();ctx.moveTo(u,0)
+   for(let y=1;y<=256;y++){
+    u+=.63+1.4*(random()-.5)+Math.sin(y*.124+n)*.48
+    ctx.lineTo(u,y)
+   }
+   ctx.lineWidth=random()**3*9+.5
+   ctx.strokeStyle=n%3?'rgba(98,78,59,.045)':'rgba(255,255,255,.26)'
+   ctx.stroke()
+  }
+  const grain=new Xi(c)
+  for(const color of [stone,tile,0xd8cebe,0xdad1c0,0xa77854,0xa47554,0xa97857]){
+    rn[color].map=grain;rn[color].roughness=.4
+  }
+ }
+ rn[0x868581].roughness=.36
+ rn[0x898986].roughness=.36
+}
