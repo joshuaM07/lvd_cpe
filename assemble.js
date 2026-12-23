@@ -25,6 +25,38 @@ export function assemble(html, booth, views, building='', renderer) {
 `)
   section('o_.forEach(([i,e,t],n)=>','var _o=','')
   section('st="Flowers";','st="Chair";','')
+  // Spread clustered device IDs and keep their exact targets connected.
+  section('window.markers=()=>{','window.viewTop=',`
+const lines=document.createElementNS('http://www.w3.org/2000/svg','svg')
+lines.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none'
+document.body.insertBefore(lines,document.body.firstElementChild.nextSibling)
+window.markers=()=>{
+ const used=[]
+ let connectors=''
+ for(const b of labels){
+  const p=$i(...b.point).project(pn)
+  b.hidden=Math.abs(p.x)>.99||Math.abs(p.y)>.99||Math.abs(p.z)>1
+  if(b.hidden)continue
+  const u=(1+p.x)*innerWidth/2,v=(1-p.y)*innerHeight/2
+  let found=false
+  for(let ring=0;ring<10&&!found;ring++){
+   const count=ring?8*ring:1
+   for(let j=0;j<count;j++){
+    const a=j*Math.PI*2/count
+    const x=Math.min(innerWidth-36,Math.max(36,u+ring*58*Math.sin(a)))
+    const y=Math.min(innerHeight-17,Math.max(17,v-ring*30*Math.cos(a)))
+    if(used.some(([i,k])=>Math.abs(i-x)<60&&Math.abs(k-y)<28))continue
+    used.push([x,y]);found=true
+    b.style.left=x+'px';b.style.top=y+'px'
+    if(Math.hypot(x-u,y-v)>13)connectors+='<line x1="'+x+'" y1="'+y+'" x2="'+u+'" y2="'+v+'" stroke="'+b.style.borderColor+'" stroke-width="1.1"/><circle cx="'+u+'" cy="'+v+'" r="2.5" fill="white"/>'
+    break
+   }
+  }
+  if(!found)b.hidden=true
+ }
+ lines.innerHTML=connectors
+}
+`)
   // Clear the view between the console and the drum shield.
   return html.replace('xe(601204,i*5.665,3.25,1.61,.03,6.5,2.52)','xe(0x202442,i*5.665,4.85,1.61,.03,3.3,2.52)')
     .replace('xe(kn,0,.48,.52','xe(kn,0,.03,-1.89')

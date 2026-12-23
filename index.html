@@ -34,7 +34,7 @@ header{height:var(--head);padding:0 var(--pad);justify-content:space-between;pos
 #room:before{content:'';position:absolute;inset:0;pointer-events:none;background:radial-gradient(#a6b0df29 .85px,transparent 1px) 0 0/21px 21px;mask-image:linear-gradient(0deg,#0001,#000 25%,#000 80%,#0003)}
 #map{position:absolute;inset:0}
 #model{width:100%;height:100%;border:0;display:block}
-#room.land #model{filter:drop-shadow(0 23px 21px #03050ac4)}
+#model{color-scheme:dark}
 #room:not(.land):after{content:'';position:absolute;inset:0;z-index:1;background:linear-gradient(#070914bf,transparent 25%,transparent 69%,#080a11b3);pointer-events:none}
 #fallback{position:absolute;inset:40% 0 auto;text-align:center;color:var(--muted);pointer-events:none}
 #marks{position:absolute;inset:0;pointer-events:none}
@@ -174,7 +174,7 @@ const $=id=>document.getElementById(id),esc=x=>String(x??'').replaceAll('&','&am
 let items=['Stage inputs','Stagebox','Behringer X32','House PA','Monitors','ATEM Mini series','OBS laptop','Recording','Yamaha S03','Network','Power'].map((name,i)=>({name,id:['IN','STB','MIX','PA','MON','VID','OBS','REC','KEY','NET','PWR'][i]+'-01',status:[2,5,6,8].includes(i)?'Reported':'To check'}))
 const prompts=['Trace one vocal and one instrument. Which socket, DI, phantom source and channel?','Local or remote inputs? Photograph ports and record link endpoints.','Confirm variant, firmware, card and clock. Capture show, scenes, routing and protected settings.','Identify cabinets, amps, DSP, fills, subs, crossover, delay and limiter presets.','Who hears each bus? Record tap point, wedge or IEM and recurring feedback.','Where does audio enter? Record input mode, levels and sync.','Check active sources, monitoring, filters, offset and stream mix.','Document Audacity backup and test recovery. Confirm available multitrack feeds for REAPER.','Trace outputs, DI and mono or stereo channels.','Record control devices, switch ports and link types. Keep passwords separate.','Document circuit labels, UPS, power order and known faults with the responsible technician.','Ask about intermittent faults, workarounds, service routines and emergency recovery. Collect dated photos and backup filenames.']
 let d={version:1,items,paths:[[0,1,2,3],[0,1,2,4],[2,5,6],[2,7]],questions:prompts.map(()=>({})),patch:Array.from({length:32},(_,i)=>({channel:i+1})),history:[]},page=0,sel=2,ch=0,issue=0
-const key='lvdAudio01',names=['3D room','Signal flow','Inventory','Patch','Meeting','Assistant'],pins=[0,3,4,2,6],guides=[
+const key='lvdAudio01',guides=[
 ['Ringing or feedback','Which zone rings? Identify the active mic and the nearest speaker.','If a monitor is responsible, have the operator reduce only the affected send gradually. Check mic placement and listen again.','If the source is unclear, call the sound lead. Avoid global EQ changes.'],
 ['Silent microphone','Does the channel meter move when someone speaks?','No meter activity? Check transmitter, receiver, socket and input patch.','Meter active? Follow mute, DCA, bus assignment and output meters. Check what still works.'],
 ['Livestream silent','Compare the console broadcast meter, ATEM if used, and OBS meter.','Find the first point where signal disappears. Check its selected input and routing.','If OBS shows level, verify the stream track and listen to the return on headphones.'],
@@ -237,7 +237,7 @@ $('work').hidden=!page
 $('room').hidden=page!==0
 if(page)stopWalk()
 if(!page)requestAnimationFrame(()=>$('model').contentWindow?.onresize?.())
-$('zones').innerHTML=pins.map((i,j)=>btn(j+1+' · '+d.items[i].name,'pick('+i+')',sel===i)).join('')
+
 if(!page){paintRoom();return}let l='',r=page<3?sheet():''
 if(page===1){l='<h2>Signal paths</h2><em>Working hypotheses · verify each connection</em>'+d.paths.map((p,i)=>'<article><small>PATH 0'+(i+1)+'</small>'+btn('View in 3D','traceRun('+i+')')+'<div class=path>'+p.map(j=>btn(d.items[j].name,'pick('+j+')',sel===j)).join(' → ')+'</div><details><summary>Edit route</summary>'+p.map((j,k)=>'<div><select onchange="d.paths['+i+']['+k+']=+this.value;saveData();draw()">'+options(j)+'</select></div>').join('')+btn('+ Hop','d.paths['+i+'].push(0);saveData();draw()')+(p.length>2?btn('Remove last','d.paths['+i+'].pop();saveData();draw()'):'')+'</details>'+field('questions.11','route'+i,'Verification, sockets and cable IDs')+'</article>').join('')+btn('+ Route','d.paths.push([0,2]);saveData();draw()')}
 if(page===2)l='<small>Inventory</small><h2>Equipment</h2><input id=search type=search placeholder="Find equipment" aria-label="Find equipment" oninput="filterList(this.value)"><div class=devices>'+d.items.map((a,i)=>'<button class="'+(sel===i?'on':'')+'" onclick="pick('+i+')"><span>'+esc(a.id)+'</span>'+esc(a.name)+'</button>').join('')+btn('+ Device','add()')+'</div>'
@@ -299,6 +299,7 @@ function navigate(next,paths=false){
  stopWalk()
  if(!page&&!wiring)lastPlace=current
  page=next;wiring=paths
+ if(paths&&focusRun<0&&filterDevice===null&&d.paths.length)focusRun=0
  $('cables').checked=paths
  $('room').classList.toggle('wiring',paths)
  $('routes').hidden=!paths
@@ -336,7 +337,7 @@ function menuButton(k,label,fn){
 function showMenu(kind){
  const body=$('menuBody')
  $('dialogName').textContent={project:'Project options',tools:'Tools',views:'Choose a view',info:viewNames[current]}[kind]
- if(kind==='project')body.innerHTML=menuButton('save','Download backup','backup()')+menuButton('upload','Import backup',"$('file').click()")+menuButton('print','Print technical sheets','printAll()')+(installer?menuButton('save','Install app','install()'):'')+'<p>Notes and edits are stored on this device. Export a backup to move them.</p><small>LVD Curepipe · v7</small>'
+ if(kind==='project')body.innerHTML=menuButton('save','Download backup','backup()')+menuButton('upload','Import backup',"$('file').click()")+menuButton('print','Print technical sheets','printAll()')+(installer?menuButton('save','Install app','install()'):'')+'<p>Notes and edits are stored on this device. Export a backup to move them.</p><small>LVD Curepipe · v7.1</small>'
  if(kind==='tools')body.innerHTML=[['wire','Signal flow & routing',1],['patch','X32 input patch',3],['book','Field notes & meeting',4],['info','Troubleshooting assistant',5]].map(([k,t,i])=>menuButton(k,t,'navigate('+i+')')).join('')+menuButton('save','Backup, print & import',"showMenu('project')")
  if(kind==='views')body.innerHTML=groups.filter((g,i)=>!wiring||i).map(([group,views])=>'<small>'+group+'</small>'+Object.entries(views).map(([id,title])=>menuButton(id===current?'focus':'photo',title,"go('"+id+"')")).join('')).join('')
  if(kind==='info')body.innerHTML='<p>'+esc(notes[current])+'</p><p>Drag to orbit, pinch or scroll to zoom. Tap a label to visit that location. Use the view title to change cameras.</p><em>Scale and positions are estimated. Wiring is illustrative.</em>'
