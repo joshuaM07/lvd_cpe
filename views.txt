@@ -1,0 +1,26 @@
+let tracing=false
+window.traces=on=>{
+ tracing=on
+ wires.visible=on
+ document.body.classList.toggle('clean',!on)
+ jh()
+}
+const cleanStyle=document.createElement('style')
+cleanStyle.textContent='body.clean>button{display:none}'
+document.head.append(cleanStyle)
+window.tour=name=>{
+ const [eye,target]={
+ booth:[[-7.88,1.86,-6.28],[-6.52,.88,-8.82]],
+ mixer:[[-7.55,1.58,-6.58],[-6.65,.92,-6.18]],
+ video:[[-7.78,1.58,-9.22],[-6.58,.97,-9.16]],
+ hall:[[0,1.68,-16],[0,1.9,1]],
+ balcony:[[3,4.7,-17],[0,1.3,0]],
+ orbit:[[10,24,13],[0,0,-9]],
+ top:[[0,30,-8.99],[0,0,-9]]
+ }[name]
+ const inside=!['orbit','top'].includes(name)
+ bc.visible=false
+ for(const key of ['Ceiling','Stage wall','Right wall'])ci[key].visible=inside
+ pn.position.set(...eye);mo.target.set(...target);mo.update();Ec()
+}
+window.traces(false)

@@ -1,0 +1,75 @@
+{
+ st="Production"
+ // Local coordinates across the desk, above floor, toward the audience
+ const p=(u,y,d)=>[-6.65+d,y,-8.5-u]
+ const box=(c,u,y,d,w,h,l)=>xe(c,...p(u,y,d),l,h,w)
+ const rod=(c,a,b,r)=>rt(c,p(...a),p(...b),r)
+ const black=0x151821,steel=0xb9c1ca,ink=0x080d15,slate=0x303543,white=0xeee6d4
+ for(let i=-6;i<6;i++)for(let j=0;j<4;j++)
+ box([0xb78e69,0xba9575,0xc49b78,0xb59579][(i*i+j)%4],i*.6+.3,.003,j*.58-1.01,.596,.006,.577)
+ box(white,0,.45,.53,7.2,.9,.09)
+ box(steel,0,.91,.53,7.22,.035,.22)
+ box(white,0,2.61,.53,7.2,.12,.11)
+ for(let u of [-3.56,-1.8,0.98,3.56]){
+ box(white,u,1.74,.53,.045,1.72,.05)
+ }
+ for(let j=0;j<9;j++)box(j===4?0xa47b58:0xdacbb8,.98,.15+.3*j,.5,.28,.297,.26)
+ for(let u of [-2.4,-.8,.8,2.4]){
+ box(black,u,.75,0,1.595,.056,.81)
+ box(ink,u,.37,.34,1.59,.73,.035)
+ for(let k of [-.75,.75])box(slate,u+k,.37,0,.04,.74,.77)
+ }
+ function monitor(u,c){
+ box(c,u,.79,.19,.29,.02,.18)
+ box(c,u,.94,.22,.083,.31,.04)
+ box(c,u,1.116,.19,.63,.403,.04)
+ box(ink,u,1.13,.165,.61,.356,.015)
+ for(let i=0;i<4;i++){
+ let a=u+(i%2-.5)*.29,b=1.132+(i<2?.079:-.079)
+ box([0x263455,0x365063,0x1f3243,0x333448][i],a,b,.155,.281,.15,.006)
+ box(i===1?0xff5844:0x66ecc1,a,b-.068,.15,.28,.006,.004)
+ for(let k=0;k<2;k++)box(0x74c896,a+.12-k*.009,b-.01,.15,.005,.069+i*.015,.005)
+ }
+ }
+ monitor(-.57,black);monitor(1.72,steel)
+ // Switcher and router
+ box(black,.26,.8,-.17,.36,.043,.15)
+ for(let j=0;j<5;j++)for(let i=0;i<(j?16:8);i++)
+ box(j?slate:[white,0xff6644,white,white,0x57e5a1,white,white,white][i],.099+(i+.5)*(j?.02:.04),.825,-.224+j*.025,j?.016:.035,.01,j?.014:.025)
+ box(ink,1.25,.803,.12,.23,.048,.16)
+ for(let i=0;i<4;i++){
+ rod(black,[1.16+i*.06,.81,.19],[1.14+i*.073,1.04,.19],.007)
+ box(0x70ffac,1.18+i*.012,.798,.038,.005,.004,.004)
+ }
+ box(steel,1.63,.797,-.16,.36,.036,.23)
+ box(ink,1.63,.796,-.16,.363,.004,.232)
+ // Console
+ box(slate,-2.31,.846,.02,.98,.134,.59)
+ box(black,-2.31,.92,.022,.96,.02,.58)
+ for(let i=0;i<24;i++){
+ let u=-2.754+i*.036+Math.floor(i/8)*.04
+ box(steel,u,.933,-.141,.003,.005,.159)
+ box(steel,u,.942,-.19+.016*(i*7%8),.021,.018,.036)
+ box([0xffab47,0x39eebd,0x7d99ff][i>>3],u,.935,-.021,.027,.01,.022)
+ for(let j=0;j<3;j++)rod(j===1?steel:slate,[u,.93,.02+j*.037],[u,.958,.02+j*.037],.011)
+ }
+ box(0x388ab2,-2.19,.939,.21,.22,.018,.133)
+ for(let i=0;i<12;i++)box(0x80fdd8,-2.283+i*.017,.95,.187,.008,.005,.03+.006*(i*5%11))
+ for(let u of [-2.3,-.56,1.83]){
+ rod(steel,[u,.065,-.75],[u,.44,-.75],.032)
+ box(black,u,.456,-.75,.47,.09,.44)
+ box(black,u,.758,-.97,.46,.58,.08)
+ for(let a=0;a<6;a++){
+ let v=u+.26*Math.sin(a*1.047),d=-.75+.26*Math.cos(a*1.047)
+ rod(slate,[u,.11,-.75],[v,.055,d],.018)
+ box(ink,v,.04,d,.05,.07,.05)
+ }
+ }
+ for(let u of [-.22,.56]){
+ for(let k of [-1,0,1])rod(black,[u,.99,.92],[u+k*.26,.025,k?1.09:.66],.019)
+ rod(slate,[u,.83,.92],[u,1.52,.92],.024)
+ box(black,u,1.59,.92,.17,.16,.24)
+ rod(ink,[u,1.6,1],[u,1.6,1.19],.064)
+ rod(0x405778,[u,1.6,1.19],[u,1.6,1.195],.049)
+ }
+}
