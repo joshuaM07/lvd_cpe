@@ -73,3 +73,57 @@
  rod(0x405778,[u,1.6,1.19],[u,1.6,1.195],.049)
  }
 }
+// Separate aerial study. Image coordinates from wide shot, provisional scale.
+{
+ st="Grounds"
+ const P=(x,y,z)=>[(x-610)/8,y,(z-500)/8]
+ const block=(c,x,z,w,d,h,b=0)=>xe(c,...P(x,b+h/2,z),w/8,h,d/8)
+ const line=(c,x,z,a,b,width,height,y=0)=>{
+ const g=new fn(Math.hypot(a-x,b-z)/8,height,width/8)
+ Bt(g.rotateY(-Math.atan2(b-z,a-x)),c,...P((x+a)/2,y+height/2,(z+b)/2))
+ }
+ const chalk=0xf4ebd9,road=0x41454b,trim=0x292f37,glass=0x35495a
+ // Interpolate the irregular forecourt and the access lane in horizontal strips
+ const edges=[[477,619,837],[548,611,808],[655,600,752],[718,535,725]]
+ for(let j=1;j<edges.length;j++){
+ const [z,x,r]=edges[j-1],[b,a,t]=edges[j]
+ for(let k=z;k<b;k++){
+ let f=(k+.5-z)/(b-z),l=x+(a-x)*f,h=r+(t-r)*f
+ block(road,(l+h)/2,k+.5,h-l,1.01,.11,-.12)
+ }
+ }
+ line(road,286,763,611,681,47,.1,-.112)
+ for(let [x,z,a,b] of [[284,740,600,655],[295,786,536,717],[536,717,725,718],[600,655,619,477],[725,718,752,655],[807,548,837,477]])line(chalk,x,z,a,b,1.6,1.18)
+ for(let i=0;i<=8;i++)line(chalk,619-i*2,489+19*i,659-i*2,492+19*i,.85,.012)
+ for(let i=0;i<7;i++)line(chalk,584+i*20,715,585+i*20,676,.8,.012)
+ for(let x of [684,704,724])line(chalk,x,484,x-1,515,.8,.012)
+ for(let i=0;i<3;i++)line(chalk,825-i*8,515+i*17,795-i*8,501+i*17,.8,.012)
+ line(0xa49d93,607,650,744,597,3,.02)
+ line(0xa5aa38,740,594,790,548,6,.85)
+ line(0xa5aa38,790,548,808,554,6,.85)
+ for(let [x,z,w,d,h,c] of [[746,349,196,141,7.4,0x535359],[856,341,24,119,7.4,0x535359],[873,350,10,47,7.4,0x535359],[683,448,85,57,3.9,0xe0dfd6],[773,436,94,34,3.8,0x444447]]){
+ block(0xe7e4d2,x,z,w,d,h)
+ block(c,x,z,w,d,.13,h)
+ for(let i of [-1,1]){
+ block(chalk,x+i*(w-1)/2,z,1,d,.25,h)
+ block(chalk,x,z+i*(d-1)/2,w,1,.25,h)
+ }
+ }
+ block(0xbfc75e,683,477,84,1,3.65)
+ for(let i=0;i<5;i++)block(glass,650+16*i,477.7,9,1,.68,2)
+ block(trim,773,454,94,2,3.35)
+ for(let i=0;i<10;i++)block(glass,731+i*9.3,455.2,8.7,.6,2.95,.12)
+ block(0xb7aaa1,773,470,95,33,.08)
+ block(0x355277,773,470,96,33,.17,3.38)
+ for(let i=0;i<48;i++)block(0x577499,726+2*i,470,.29,33,.05,3.55)
+ for(let i=0;i<4;i++)block(trim,726+i*31,485,.9,.9,3.4)
+ Bt(new dn(.78,.78,1.1,24),chalk,...P(715,4.59,465))
+ for(let i=0;i<17;i++){
+ let x=i<10?617-2*i:832-(i-10)*14,z=i<10?493+17*i:482+(i-10)*30
+ Bt(new dn(.08,.14,2.3,8),0x79543a,...P(x,1.15,z))
+ for(let k=0;k<7;k++){
+ let a=k*2.4+i
+ Bt(new Qr(1,8,6).scale(.36,.32,1.16).rotateY(a),k%2?0x6a893c:0x466736,...P(x+6*Math.sin(a),2.32+k*.064,z+6*Math.cos(a)))
+ }
+ }
+}

@@ -1,5 +1,6 @@
 let tracing=false
 window.traces=on=>{
+ if(on&&ci.Grounds.visible)window.tour('orbit')
  tracing=on
  wires.visible=on
  document.body.classList.toggle('clean',!on)
@@ -9,7 +10,13 @@ const cleanStyle=document.createElement('style')
 cleanStyle.textContent='body.clean>button{display:none}'
 document.head.append(cleanStyle)
 window.tour=name=>{
+ const exterior=["site","entry","aerial"].includes(name)
+ for(const group of Object.values(ci))group.visible=exterior===(group===ci.Grounds)
+ if(exterior){parent.document.getElementById("cables").checked=false;window.traces(false)}
  const [eye,target]={
+ site:[[47,54,54],[2,0,0]],
+ aerial:[[0,79,.01],[0,0,0]],
+ entry:[[20,2,15],[20,1.9,-6]],
  booth:[[-7.88,1.86,-6.28],[-6.52,.88,-8.82]],
  mixer:[[-7.55,1.58,-6.58],[-6.65,.92,-6.18]],
  video:[[-7.78,1.58,-9.22],[-6.58,.97,-9.16]],
@@ -18,9 +25,10 @@ window.tour=name=>{
  orbit:[[10,24,13],[0,0,-9]],
  top:[[0,30,-8.99],[0,0,-9]]
  }[name]
- const inside=!['orbit','top'].includes(name)
+ const inside=!exterior&&!['orbit','top'].includes(name)
  bc.visible=false
  for(const key of ['Ceiling','Stage wall','Right wall'])ci[key].visible=inside
  pn.position.set(...eye);mo.target.set(...target);mo.update();Ec()
 }
+ci.Grounds.visible=false
 window.traces(false)
