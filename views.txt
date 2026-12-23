@@ -1,4 +1,4 @@
-let currentView='across'
+var currentView='site'
 // Keyed to 2896 at 25 fps. Eyes and aim points are estimates, in model coordinates.
 const track=[
  [0,-8.14,1.6,-5.58,-6.94,1.31,-.5],
@@ -46,13 +46,19 @@ window.traces=on=>{
  jh()
 }
 const cleanStyle=document.createElement('style')
-cleanStyle.textContent='body.clean>button{display:none}'
+cleanStyle.textContent='body.clean>button{display:none}body{background:transparent}'
 document.head.append(cleanStyle)
 const views={
  walk:[track[0].slice(1,4),track[0].slice(4)],
- site:[[47,54,54],[2,0,0]],
- aerial:[[0,79,.01],[0,0,0]],
- entry:[[17,2,12],[20,1.9,-6]],
+ site:[[44,53,72],[0,1,-3]],
+ campus:[[-26,24,37],[1,1,-6]],
+ aerial:[[-12,132,3.01],[-12,0,3]],
+ entry:[[-1.72,1.61,9.87],[-.3,2.21,-3]],
+ porch:[[6,1.62,.62],[6.14,1.54,-5.24]],
+ gate:[[-43,1.64,30],[-53.8,1.32,33]],
+ lane:[[-13.86,1.67,23.4],[1,1.64,-7]],
+ forecourt:[[4,1.62,-.69],[-6,1.4,22]],
+ open:[[44,53,72],[0,1,-3]],
  across:[[5.16,1.65,-1.65],[-5.84,1.81,-2.12]],
  doors:[[-8.14,1.6,-5.58],[-6.94,1.31,-.5]],
  booth:[[-8.16,1.56,-3.66],[-6.71,1.02,-.05]],
@@ -67,21 +73,102 @@ const views={
  top:[[0,33,-9.99],[0,0,-10]],
  plan:[[-5.85,8.26,-1.035],[-5.85,0,-1.03]]
 }
+const outside=['site','entry','aerial','campus','open','porch','gate','lane','forecourt']
+const landscape=['site','open','aerial','campus','orbit','top']
+// Reframe the actual plot silhouette, including the lane, on tall phones.
+function frameLot(){
+ const portrait=pn.aspect<1.04
+ const direction=$i(...(portrait?[-.80,1.04,1.0]:[.36,1.0,1.08])).normalize()
+ const target=$i(-12,1,3)
+ let dist=115
+ const corners=[[283,739],[295,788],[536,717],[725,720],[810,548],[877,375],[877,278],[650,278],[619,477],[600,654]]
+ for(let n=0;n<5;n++){
+  pn.position.copy(target).addScaledVector(direction,dist)
+  pn.lookAt(target);pn.updateMatrixWorld()
+  let a=2,b=-2,l=2,r=-2
+  for(let [x,z] of corners)for(let y of [-1,z<440?7.3:2.4]){
+   const q=$i(...yard(x,y,z)).project(pn)
+   a=Math.min(a,q.y);b=Math.max(b,q.y);l=Math.min(l,q.x);r=Math.max(r,q.x)
+  }
+  const half=dist*Math.tan(Math.PI*pn.fov/360)
+  target.add($i((l+r)*.5*half*pn.aspect,((a+b)*.5-.04)*half,0).applyQuaternion(pn.quaternion))
+  dist*=Math.max((r-l)/(portrait?1.78:1.62),(b-a)/(portrait?1.33:1.42))
+ }
+ pn.position.copy(target).addScaledVector(direction,dist)
+ mo.target.copy(target)
+ mo.update();jh()
+}
+function fitView(){
+ const [eye,target]=views[currentView]
+ pn.position.set(...eye);mo.target.set(...target)
+ mo.update();Ec()
+ if(['site','open'].includes(currentView))frameLot()
+}
+// The sun is static, so the exterior depth map needs one update per mode.
+if(Qi.shadowMap){
+ Qi.shadowMap.enabled=true
+ $h.shadow.mapSize.set(2048,2048)
+ Object.assign($h.shadow.camera,{left:-49,right:49,bottom:-49,top:49,near:1,far:180})
+ $h.shadow.camera.updateProjectionMatrix()
+ $h.shadow.normalBias=.033
+ $h.shadow.bias=-.00016
+ $h.shadow.autoUpdate=false
+ for(const group of [ci.Grounds,ci.Envelope])group.traverse(m=>{
+  if(m.isMesh)m.castShadow=m.receiveShadow=true
+ })
+}
+const showMarks=window.markers
+const points={
+ site:[['Auditorium','hall',...yard(754,7.28,351)],['Entrance','entry',...yard(770,3.58,469)],['Main gate','gate',...yard(299,2,759)],['Parking','lane',...yard(672,.03,613)]],
+ open:[['Stage','hall',...yard(849,1.1,349)],['Studio','booth',...yard(839,1.45,403)],['Entrance','entry',...yard(772,3.55,469)]],
+ orbit:[['Stage','hall',0,1.38,1.3],['Studio','booth',-6.7,1.2,.05],['Main floor','across',0,.6,-13]],
+ entry:[['Foyer','foyer',...yard(772,1.45,454)]],
+ booth:[['Video desk','video',-6.82,1.17,-1.13],['Mixer','mixer',-6.8,.94,2.18]],
+ across:[['Studio','booth',-6.81,1.25,-1.14],['Gallery','balcony',-6.68,3.84,-6.75]]
+}
+points.aerial=points.site
+points.campus=points.entry
+points.top=points.orbit
+window.markers=()=>{
+ if(wires.visible)showMarks()
+ if(!parent.drawMarks)return
+ const items=wires.visible?[]:(points[currentView]||[])
+ parent.drawMarks(items.map(([title,key,x,y,z])=>{
+  const p=$i(x,y,z).project(pn)
+  return [title,key,(p.x+1)*innerWidth/2,(1-p.y)*innerHeight/2,p.z]
+ }),currentView)
+}
 window.tour=name=>{
  if(!Object.hasOwn(views,name))return
  currentView=name
- const exterior=['site','entry','aerial'].includes(name)
- const cut=['top','orbit','plan'].includes(name)
+ const exterior=outside.includes(name)
+ $h.position.set(...(exterior?[46,73,-12]:[-5,10,6]))
+ if(Qi.shadowMap){
+  $h.castShadow=exterior
+  $h.shadow.needsUpdate=exterior
+ }
+ const cut=['top','orbit','plan','open'].includes(name)
  for(const [key,group] of Object.entries(ci)){
-  group.visible=exterior===(key==='Grounds')
-  if(cut&&['Studio frame','Upper side wall'].includes(key))group.visible=false
-  if(cut&&['Ceiling','Upper columns','PA','Mezzanine','Side galleries','Gallery seats','Upper enclosure','Rear','Right wall','Foyer'].includes(key))group.visible=false
+  const terrain=key==='Grounds'||key==='Envelope'
+  group.visible=terrain?exterior:!exterior||name==='open'
+  if(!terrain){
+   group.rotation.y=name==='open'?Math.PI/2:0
+   group.position.set(...(name==='open'?yard(840,0,349):[0,0,0]))
+  }
+  if(cut&&['Studio frame','Upper side wall','Ceiling','Upper columns','PA','Mezzanine','Side galleries','Gallery seats','Upper enclosure','Rear','Right wall','Foyer','Envelope'].includes(key))group.visible=false
  }
  if(exterior){parent.document.getElementById("cables").checked=false;window.traces(false)}
- const [eye,target]=views[name]
  bc.visible=false
- pn.position.set(...eye);mo.target.set(...target);mo.update();Ec()
+ mo.maxPolarAngle=landscape.includes(name)?Math.PI*.5:Math.PI
+ const sky=landscape.includes(name)?0x141a28:0xbad6ea
+ Qi.setClearColor(sky,landscape.includes(name)?0:1)
+ fitView()
  parent.highlightView?.(name)
 }
-window.tour('across')
+window.zoomRoom=f=>{
+ pn.position.sub(mo.target).multiplyScalar(f).add(mo.target)
+ mo.update();jh()
+}
+window.onresize=()=>{Ec();if(['site','open'].includes(currentView))frameLot()}
+window.tour('site')
 window.traces(false)

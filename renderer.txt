@@ -2,12 +2,12 @@
 // Project the very same triangle batches into a bounded CPU depth buffer.
 function roomRenderer(){
  const canvas=document.createElement('canvas')
- const context=canvas.getContext('webgl2',{antialias:true,preserveDrawingBuffer:true})
- if(context)return new ni({canvas,context,antialias:true,preserveDrawingBuffer:true})
- const ctx=canvas.getContext('2d',{alpha:false})
- let frame,depth,w,h,queued=false
+ const context=canvas.getContext('webgl2',{alpha:true,antialias:true,preserveDrawingBuffer:true})
+ if(context)return new ni({canvas,context,alpha:true,antialias:true,preserveDrawingBuffer:true})
+ const ctx=canvas.getContext('2d')
+ let frame,depth,w,h,queued=false,sky=0xffe6ddd5
  function size(x,y){
-  const scale=Math.min(1,Math.sqrt(750000/Math.max(1,x*y)))
+  const scale=Math.min(1.7,Math.sqrt(1350000/Math.max(1,x*y)))
   w=canvas.width=Math.max(1,Math.round(x*scale))
   h=canvas.height=Math.max(1,Math.round(y*scale))
   canvas.style.width=x+'px';canvas.style.height=y+'px'
@@ -66,7 +66,7 @@ function roomRenderer(){
       if(!wire&&q<=depth[off])continue
       if(!wire&&opacity===1)depth[off]=q
       const pos=off*4,shade=light*opacity,rest=1-opacity
-      pixels[pos]=r*shade+pixels[pos]*rest
+      pixels[pos+3]=255;pixels[pos]=r*shade+pixels[pos]*rest
       pixels[pos+1]=g*shade+pixels[pos+1]*rest
       pixels[pos+2]=b*shade+pixels[pos+2]*rest
      }
@@ -81,7 +81,7 @@ function roomRenderer(){
   requestAnimationFrame(()=>{
    queued=false
    if(!frame||w<2||h<2)return
-   new Uint32Array(frame.data.buffer).fill(0xffe6ddd5)
+   new Uint32Array(frame.data.buffer).fill(sky)
    depth.fill(0)
    camera.updateMatrixWorld()
    scene.updateMatrixWorld()
@@ -102,9 +102,25 @@ function roomRenderer(){
      draw(mesh,instance,view)
     }
    }
+   // Short-range contact shading for the non-WebGL fallback.
+   const data=frame.data,pitch=Math.max(1,Math.round(w/350))
+   for(let y=2*pitch;y<h-2*pitch;y++)for(let x=2*pitch;x<w-2*pitch;x++){
+    const index=y*w+x,q=depth[index]
+    if(!q||!data[4*index+3])continue
+    let count=0
+    for(let k=1;k<=2;k++){
+     const dx=pitch*k,dy=dx*w,lim=q*q*.006*k
+     if(depth[index+dx]-q>lim)count++
+     if(depth[index-dx]-q>lim)count++
+     if(depth[index+dy]-q>lim)count++
+     if(depth[index-dy]-q>lim)count++
+    }
+    const shade=1-.064*Math.max(0,count-3)
+    data[4*index]*=shade;data[4*index+1]*=shade;data[4*index+2]*=shade
+   }
    ctx.putImageData(frame,0,0)
   })
  }
- return {domElement:canvas,render,setSize:size,setClearColor(){},setPixelRatio(){}}
+ return {domElement:canvas,render,setSize:size,setClearColor(c,a=1){sky=a?(0xff000000|(c&255)<<16|c&65280|c>>16):0},setPixelRatio(){}}
 }
 var Qi=roomRenderer();

@@ -20,6 +20,14 @@ All five clips decoded at 25 fps with contiguous zero-based frame indices. The r
 - Measure double-door width, pillar centre to door jamb and desk end to stage edge. Photograph both ends of the partition in one continuous pass.
 - Confirm counter lengths, gallery height, row counts, stair openings and exact locations of the tripods. The rear upper enclosure has no assigned equipment role.
 - Identify both laptop roles, the recording machine, mixer variant and port labels. The visible controls are schematic. Cable paths, technical functions and connection endpoints are provisional. Never use the demonstration paths for electrical work.
-- The exterior is a separate aerial study. Establish common door and corner points before joining it to the interior.
+- The roof-off view provisionally aligns the 28 by 17.8 hall with the broad dark roof, matching the side entrance to the glazed wing. Verify the stage end, entrance centreline and a common corner before using this for lengths. The site uses 8 pixels per metre on the wider aerial.
 
-Edit building.txt for the hall, booth.txt for the desks and site, views.txt for the cameras, and network() in index.html for wire anchors. Bump the service worker cache version after changes. Source video and audio are excluded from the deployment.
+Edit building.txt for the hall, booth.txt for the desks, site.txt for exterior geometry, views.txt for the cameras, and network() in index.html for wire anchors. Bump the service worker cache version after changes. Source video and audio are excluded from the deployment.
+
+
+## View references
+
+- The narrow approach and blue double gate follow 2900. The gate is at the opposite end from the parking area.
+- The curb, tropical planting and stepped front wall follow 2899 at 00:04–00:24. The entrance glazing, ribbed canopy and striped pavers follow 00:28–00:41.
+- The outlined plot follows the wide aerial. Stall lines, water tank and forecourt planting use the tighter aerial. The neighbouring lots are omitted. Roof details, side walls, hidden faces and planting are simplified.
+- The model is the opening screen. Tap the title to choose a view or the roof control to inspect the ground level. The field log, X32 patch list, signal editor and troubleshooting guide are under Tools. The three-dot menu holds import, export and print.

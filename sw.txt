@@ -1,4 +1,4 @@
-const version = 'sound-desk-6'
+const version = 'sound-desk-7'
 const paths = ['/', '/room', '/manifest.webmanifest', '/192.png', '/512.png']
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(version).then(cache => cache.addAll(paths)))
