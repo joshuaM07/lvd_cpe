@@ -4,7 +4,7 @@
 </style>
 <header><div><small>LVD CUREPIPE　/　AUDIO 01</small><h1>Sound desk</h1></div><div class=row><button onclick="backup()">↓ Backup</button><button onclick="file.click()">Import</button><input type=file id=file hidden style="display:none" accept=".json"><button onclick="printAll()">Print sheets</button></div></header><small id=offline>Connecting…</small> <button hidden id=install>Install</button><div id=save></div>
 <nav id=tabs></nav>
-<main><div><section id=room><div class=row><b>Auditorium</b> <em>Estimated positions</em></div><div id=map><iframe id=model title="LVD auditorium"></iframe><div id=fallback>Opening 3D • WebGL required<br>Use the equipment buttons below if unavailable.</div></div><div class=row id=zones></div><p>Drag to orbit · Pinch to zoom · Tap a pin to edit its sheet. Numbers refer to the draft positions below.</p></section><div id=left></div></div><div id=right></div></main><div hidden id=paper></div>
+<main><div><section id=room><div class=row><b>Auditorium</b> <em>Demo wiring · all runs and locations unverified</em></div><select aria-label="Trace route" id=route onchange="traceRun(+this.value)"></select><div id=legend style="font-size:12px"></div><div class=row id=trace></div><div id=map><iframe id=model title="LVD auditorium"></iframe><div id=fallback>Opening 3D • WebGL required<br>Use the equipment buttons below if unavailable.</div></div><div class=row id=zones></div><p><button onclick="$('model').contentWindow.viewTop?.()">Top</button> <button onclick="$('model').contentWindow.selectCam?.(-1)">Orbit reset</button> Drag to orbit · Pinch to zoom · Tap a label to trace connected paths. Illustrative corridors only.</p></section><div id=left></div></div><div id=right></div></main><div hidden id=paper></div>
 <script>
 const $=id=>document.getElementById(id),esc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 let items=['Stage inputs','Stagebox','Behringer X32','House PA','Monitors','ATEM Mini series','OBS laptop','Recording','Yamaha S03','Network','Power'].map((name,i)=>({name,id:['IN','STB','MIX','PA','MON','VID','OBS','REC','KEY','NET','PWR'][i]+'-01',status:[2,5,6,8].includes(i)?'Reported':'To check'}))
@@ -23,22 +23,65 @@ function fields(o,s){return s.split('|').map(p=>{let [k,l,m]=p.split('/');return
 function pick(i){sel=i;draw();if(innerWidth<761)$('right').scrollIntoView({behavior:'smooth'})}
 function sheet(){let a=d.items[sel];return '<section><small>'+esc(a.id)+'　/　TECHNICAL SHEET</small><h2>'+esc(a.name)+'</h2><p>'+ (prompts[sel]&&sel<11?prompts[sel]:'Record ports and dependencies.')+'</p>'+fields('items.'+sel,'name/Equipment|status/Status · include verifier and date|model/Model, serial, quantity|location/Location and photo reference|ports/Inputs, outputs and cable IDs/y|notes/Settings, faults and recovery/y')+'</section>'}
 function options(i){return d.items.map((a,j)=>'<option value="'+j+'" '+(i===j?'selected':'')+'>'+esc(a.name)+'</option>').join('')}
+let focusRun=-1,filterDevice=null,step=-1
+const colors=['#59fdd0','#5ad4ff','#ffaaff','#f2ab54','#ffe25b','#b59cff']
+const layers=['Audio','Cameras','Displays','Internet','CEB supply','LEDs']
+function network(){
+ const nodes=d.items.map((a,i)=>({name:a.name,id:a.id,pos:[[0,2,1],[-4,.6,1],[0,1,-13],[-5,3,-1],[3,.6,-1],[-3,4,-16],[3,4,-16],[4,1,-12],[-3,1,3],[5,3,-10],[-5,1,-10]][i]||[4,1,-3-(i-11)%9]}))
+ const runs=d.paths.map(p=>[0,p])
+ function extra(name,id,pos){return nodes.push({name,id,pos})-1}
+ const cam=extra('Centre camera','CAM',[.32,1.65,-4.5]),split=extra('HDMI splitter','SPL',[-5,4,-12]),tv=extra('Balcony TV','TV',[-5,4,-6]),router=extra('Router','RTR',[5,4,-14]),panel=extra('Distribution board','DB',[-5,1,-7]),led=extra('Stage LEDs','LED',[0,5,2]),ctrl=extra('LED controller','CTL',[5,2,1])
+ runs.push([1,[cam,5,6]],[2,[5,split,tv]],[3,[9,router,6]],[4,[10,panel,tv]],[4,[10,panel,ctrl,led]],[5,[ctrl,led]])
+ return {nodes,runs}
+}
+function traceDevice(i){
+ filterDevice=i;focusRun=-1;step=-1
+ if(i<d.items.length)sel=i
+ draw()
+}
+function traceRun(i){filterDevice=null;focusRun=i;step=-1;draw()}
+function paintRoom(){
+ const {nodes,runs}=network()
+ const active=new Set()
+ if(filterDevice!==null){
+ for(const reverse of [false,true]){
+ const reached=new Set([filterDevice])
+ for(let count=0;count<=runs.length;count++)runs.forEach(([,p],i)=>{
+ if(reached.has(reverse?p.at(-1):p[0])||p.includes(filterDevice)){
+ active.add(i);reached.add(reverse?p[0]:p.at(-1))
+ }
+ })
+ }
+ }
+ const shown=runs.flatMap(([layer,p],i)=>{
+ if(filterDevice!==null?!active.has(i):focusRun>=0&&focusRun!==i)return []
+ return [{color:colors[layer],p:step>=0?p.slice(step,step+2):p}]
+ })
+ const p=runs[focusRun]?.[1]
+ $('route').innerHTML='<option value="-1">All systems</option>'+runs.map(([l,a],i)=>'<option value="'+i+'" '+(i===focusRun?'selected':'')+'>'+layers[l]+' · '+a.map(j=>esc(nodes[j].name)).join(' → ')+'</option>').join('')
+ $('legend').innerHTML=layers.map((a,i)=>'<span style="color:'+colors[i]+'">● '+a+'</span>').join('　')
+ $('zones').innerHTML=btn('All','traceRun(-1)',focusRun<0&&filterDevice===null)+[...new Set(shown.flatMap(r=>r.p))].map(i=>btn(nodes[i].id,'traceDevice('+i+')',filterDevice===i)).join('')
+ $('trace').innerHTML=p?btn('Full path','step=-1;draw()',step<0)+p.slice(1).map((j,k)=>btn(nodes[p[k]].id+' → '+nodes[j].id,'step='+k+';draw()',step===k)).join(''):filterDevice!==null?'<b>'+esc(nodes[filterDevice].name)+'</b> · '+shown.length+' connected paths':''
+ $('model').contentWindow?.wire?.(nodes,shown,filterDevice)
+}
+
+window.routeColors=colors
 function draw(){
 $('tabs').innerHTML=names.map((n,i)=>btn(n,'page='+i+';draw();scrollTo(0,0)',page===i)).join('')
 $('room').hidden=page!==0
 if(!page)requestAnimationFrame(()=>$('model').contentWindow?.onresize?.())
 $('zones').innerHTML=pins.map((i,j)=>btn(j+1+' · '+d.items[i].name,'pick('+i+')',sel===i)).join('')
-let l='',r=page<3?sheet():''
+if(!page)paintRoom();let l='',r=page<3?sheet():''
 if(page===1){l='<h2>Signal paths</h2><em>Working hypotheses · verify each connection</em>'+d.paths.map((p,i)=>'<article><small>PATH 0'+(i+1)+'</small><div class=path>'+p.map(j=>btn(d.items[j].name,'pick('+j+')',sel===j)).join(' → ')+'</div><details><summary>Edit route</summary>'+p.map((j,k)=>'<div><select onchange="d.paths['+i+']['+k+']=+this.value;saveData();draw()">'+options(j)+'</select></div>').join('')+btn('+ Hop','d.paths['+i+'].push(0);saveData();draw()')+(p.length>2?btn('Remove last','d.paths['+i+'].pop();saveData();draw()'):'')+'</details>'+field('questions.11','route'+i,'Verification, sockets and cable IDs')+'</article>').join('')+btn('+ Route','d.paths.push([0,2]);saveData();draw()')}
 if(page===2)l='<h2>Equipment register</h2><div class=row>'+d.items.map((a,i)=>btn(a.id+' · '+a.name,'pick('+i+')',sel===i)).join('')+btn('+ Device','add()')+'</div>'
 if(page===3){l='<h2>X32 input channels</h2><div class=row>'+d.patch.map((a,i)=>btn(String(i+1).padStart(2,'0')+(a.source?' · '+a.source:''),'ch='+i+';draw()',i===ch)).join('')+'</div>';r='<section><h2>Channel '+(ch+1)+'</h2>'+fields('patch.'+ch,'source/Source and performer|socket/Stage socket → preamp → input|mic/Mic, DI, wireless, phantom status|gain/Gain and processing|bus/Sends, tap points and destinations/y|ref/Cable ID, evidence and date')+'</section>'}
 if(page===4){l='<h2>Soundman walkthrough</h2><p>With permission, record separately in Creole. Say each device ID aloud and note the timestamp beside each answer.</p>'+prompts.map((p,i)=>'<details><summary>'+(d.questions[i].done?'✓ ':'○ ')+esc(items[i]?.name||'Handover')+'</summary><p>'+p+'</p>'+field('questions.'+i,'answer','Time, answer and evidence',true)+'<label><input type=checkbox '+(d.questions[i].done?'checked':'')+' onchange="d.questions['+i+'].done=this.checked;saveData();draw()"> Covered</label></details>').join('');r='<section><h2>'+d.questions.filter(a=>a.done).length+' / 12 covered</h2>'+fields('questions.11','date/Date and operator|audio/Recording filename|todo/Open questions and owners/y')+btn('↓ Backup notes & sheets','backup()')+'</section>'}
-if(page===5){l='<small>OFFLINE GUIDE　/　NO MIXER CONNECTION</small><h2>Troubleshoot</h2><div class=row>'+guides.map((g,i)=>btn(g[0],'issue='+i+';draw()',issue===i)).join('')+'</div><ol>'+guides[issue].slice(1).map(t=>'<li><p>'+t+'</p></li>').join('')+'</ol><em>No automatic changes. Record original values before any manual adjustment.</em>'+field('questions.11','incident','Device, original value, action and outcome',true)+btn('Log incident','logIt()');r='<section><h2>Incident history</h2>'+d.history.map(h=>'<p>'+esc(h)+'</p>').join('')+'</section>'}
+if(!page&&filterDevice>=d.items.length)r='<section><small>DEMO DEVICE</small><h2>'+esc(network().nodes[filterDevice].name)+'</h2>Awaiting site survey.</section>';if(page===5){l='<small>OFFLINE GUIDE　/　NO MIXER CONNECTION</small><h2>Troubleshoot</h2><div class=row>'+guides.map((g,i)=>btn(g[0],'issue='+i+';draw()',issue===i)).join('')+'</div><ol>'+guides[issue].slice(1).map(t=>'<li><p>'+t+'</p></li>').join('')+'</ol><em>No automatic changes. Record original values before any manual adjustment.</em>'+field('questions.11','incident','Device, original value, action and outcome',true)+btn('Log incident','logIt()');r='<section><h2>Incident history</h2>'+d.history.map(h=>'<p>'+esc(h)+'</p>').join('')+'</section>'}
 $('left').innerHTML=l?'<section>'+l+'</section>':'';$('right').innerHTML=r}
 function add(){d.items.push({id:'DEV-'+(d.items.length+1),name:'New device',status:'To check'});saveData();pick(d.items.length-1)}
 function logIt(){let a=d.questions[11];if(!a.incident?.trim())return;d.history.unshift(new Date().toLocaleString()+' · '+guides[issue][0]+' · '+a.incident);a.incident='';saveData();draw()}
 function backup(){let a=document.createElement('a');a.download='LVD-'+Date.now()+'.json';a.href=URL.createObjectURL(new Blob([JSON.stringify(d,null,2)],{type:'application/json'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
-$('file').onchange=async e=>{try{let x=JSON.parse(await e.target.files[0].text());if(x.version!==1||x.items.length<11||x.patch.length!==32||x.questions.length!==12||!Array.isArray(x.history)||!x.paths.every(p=>p.every(i=>Number.isInteger(i)&&x.items[i])))throw Error();if(confirm('Replace current notes and sheets with this backup?')){d=x;sel=2;saveData();draw()}}catch{alert('Invalid backup')}e.target.value=''}
+$('file').onchange=async e=>{try{let x=JSON.parse(await e.target.files[0].text());if(x.version!==1||x.items.length<11||x.patch.length!==32||x.questions.length!==12||!Array.isArray(x.history)||!x.paths.every(p=>p.every(i=>Number.isInteger(i)&&x.items[i])))throw Error();if(confirm('Replace current notes and sheets with this backup?')){d=x;sel=2;focusRun=step=-1;filterDevice=null;saveData();draw()}}catch{alert('Invalid backup')}e.target.value=''}
 function printAll(){let card=(title,a)=>'<article><strong>'+esc(title)+'</strong>\n'+Object.entries(a).map(([k,v])=>esc(k+' — '+v)).join('\n')+'</article>';$('paper').innerHTML='<h1>LVD Curepipe • Audio survey</h1>'+d.items.map(a=>card(a.id,a)).join('')+d.paths.map((p,i)=>card('Draft route '+(i+1),{path:p.map(j=>d.items[j].name).join(' → '),verification:d.questions[11]['route'+i]||'Pending'})).join('')+d.patch.filter(a=>Object.keys(a).length>1).map(a=>card('Input',a)).join('')+prompts.map((p,i)=>card(p,d.questions[i])).join('')+card('Incident history',d.history);window.print()}
 draw()
 
