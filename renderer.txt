@@ -1,0 +1,110 @@
+// Keep orbit, camera presets, depth and routes on machines with WebGL disabled.
+// Project the very same triangle batches into a bounded CPU depth buffer.
+function roomRenderer(){
+ const canvas=document.createElement('canvas')
+ const context=canvas.getContext('webgl2',{antialias:true,preserveDrawingBuffer:true})
+ if(context)return new ni({canvas,context,antialias:true,preserveDrawingBuffer:true})
+ const ctx=canvas.getContext('2d',{alpha:false})
+ let frame,depth,w,h,queued=false
+ function size(x,y){
+  const scale=Math.min(1,Math.sqrt(750000/Math.max(1,x*y)))
+  w=canvas.width=Math.max(1,Math.round(x*scale))
+  h=canvas.height=Math.max(1,Math.round(y*scale))
+  canvas.style.width=x+'px';canvas.style.height=y+'px'
+  frame=ctx.createImageData(w,h)
+  depth=new Float32Array(w*h)
+ }
+ const xyz=new Float64Array(9),cut=new Float64Array(12)
+ const near=.035
+ function draw(mesh,matrix,view){
+  const p=view.clone().multiply(matrix).elements
+  const geom=mesh.geometry,vert=geom.attributes.position.array,norm=geom.attributes.normal.array,idx=geom.index?.array
+  const count=idx?idx.length:vert.length/3,mat=mesh.material,hex=mat.color.getHex()
+  const r=hex>>16,g=hex>>8&255,b=hex&255,opacity=mat.opacity,wire=mesh.renderOrder>=101
+  const pixels=frame.data
+  for(let n=0;n<count;n+=3){
+   let behind=0
+   for(let k=0;k<3;k++){
+    const a=(idx?idx[n+k]:n+k)*3,x=vert[a],y=vert[a+1],z=vert[a+2]
+    xyz[3*k]=p[0]*x+p[4]*y+p[8]*z+p[12]
+    xyz[3*k+1]=p[1]*x+p[5]*y+p[9]*z+p[13]
+    const d=xyz[3*k+2]=p[3]*x+p[7]*y+p[11]*z+p[15]
+    if(d<near)behind++
+   }
+   if(behind===3)continue
+   let len=0
+   // Clip close triangles instead of discarding the floor or ceiling as the eye crosses an edge.
+   for(let k=0;k<9;k+=3){
+    const j=(k+6)%9,a=xyz[j+2],d=xyz[k+2]
+    if((a<near)!==(d<near)){
+     const t=(near-a)/(d-a)
+     cut[len++]=xyz[j]+t*(xyz[k]-xyz[j]);cut[len++]=xyz[j+1]+t*(xyz[k+1]-xyz[j+1]);cut[len++]=near
+    }
+    if(d>=near){cut[len++]=xyz[k];cut[len++]=xyz[k+1];cut[len++]=d}
+   }
+   for(let k=0;k<len;k+=3){
+    const q=1/cut[k+2]
+    cut[k]=w*.5*(1+cut[k]*q)
+    cut[k+1]=h*.5*(1-cut[k+1]*q)
+    cut[k+2]=q
+   }
+   const a=(idx?idx[n]:n)*3
+   const light=wire||hex===Vs?1:.86+.17*norm[a+1]-.075*norm[a]+.055*norm[a+2]
+   for(let k=6;k<len;k+=3){
+    const x=cut[0],y=cut[1],z=cut[2],dx=cut[k-3]-x,dy=cut[k-2]-y,ex=cut[k]-x,ey=cut[k+1]-y
+    const det=dx*ey-dy*ex
+    if(det>=-.018)continue
+    const left=Math.max(0,Math.ceil(x+Math.min(0,dx,ex))),right=Math.min(w-1,Math.floor(x+Math.max(0,dx,ex)))
+    const top=Math.max(0,Math.ceil(y+Math.min(0,dy,ey))),bottom=Math.min(h-1,Math.floor(y+Math.max(0,dy,ey)))
+    if(left>right||top>bottom)continue
+    const dz=cut[k-1]-z,ez=cut[k+2]-z,di=ey/det,dj=-dy/det
+    for(let v=top;v<=bottom;v++){
+     let i=di*(left-x)-ex*(v-y)/det,j=dj*(left-x)+dx*(v-y)/det
+     for(let u=left;u<=right;u++,i+=di,j+=dj){
+      if(i<0||j<0||i+j>1)continue
+      const off=v*w+u,q=z+dz*i+ez*j
+      if(!wire&&q<=depth[off])continue
+      if(!wire&&opacity===1)depth[off]=q
+      const pos=off*4,shade=light*opacity,rest=1-opacity
+      pixels[pos]=r*shade+pixels[pos]*rest
+      pixels[pos+1]=g*shade+pixels[pos+1]*rest
+      pixels[pos+2]=b*shade+pixels[pos+2]*rest
+     }
+    }
+   }
+  }
+ }
+ function render(scene,camera){
+  camera.updateMatrixWorld()
+  if(queued)return
+  queued=true
+  requestAnimationFrame(()=>{
+   queued=false
+   if(!frame||w<2||h<2)return
+   new Uint32Array(frame.data.buffer).fill(0xffe6ddd5)
+   depth.fill(0)
+   camera.updateMatrixWorld()
+   scene.updateMatrixWorld()
+   const view=camera.projectionMatrix.clone().multiply(camera.matrixWorldInverse)
+   const meshes=[]
+   scene.traverseVisible(m=>{if(m.isMesh)meshes.push(m)})
+   meshes.sort((a,b)=>a.renderOrder-b.renderOrder||b.material.opacity-a.material.opacity)
+   for(const mesh of meshes){
+    if(!mesh.isInstancedMesh){draw(mesh,mesh.matrixWorld,view);continue}
+    const instance=mesh.matrixWorld.clone()
+    for(let n=0;n<mesh.count;n++){
+     mesh.getMatrixAt(n,instance);instance.premultiply(mesh.matrixWorld)
+     // Chair origins outside a padded frustum can be rejected as a unit.
+     const e=instance.elements,pt=$i(e[12],e[13]+.43,e[14])
+     const distance=pt.distanceTo(camera.position)
+     pt.applyMatrix4(view)
+     if(distance>1.6&&(pt.z>1||Math.max(Math.abs(pt.x),Math.abs(pt.y))>1+3/distance))continue
+     draw(mesh,instance,view)
+    }
+   }
+   ctx.putImageData(frame,0,0)
+  })
+ }
+ return {domElement:canvas,render,setSize:size,setClearColor(){},setPixelRatio(){}}
+}
+var Qi=roomRenderer();

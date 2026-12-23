@@ -1,3 +1,4 @@
+import renderer from './renderer.txt'
 import building from './building.txt'
 import booth from './booth.txt'
 import views from './views.txt'
@@ -15,7 +16,7 @@ export default {
     let type = 'text/html; charset=utf-8'
     let body
     if (path === '/') body = home
-    else if (path === '/room') body = assemble(await new Response(new Blob([bytes(room)]).stream().pipeThrough(new DecompressionStream('gzip'))).text(), booth, views, building)
+    else if (path === '/room') body = assemble(await new Response(new Blob([bytes(room)]).stream().pipeThrough(new DecompressionStream('gzip'))).text(), booth, views, building, renderer)
     else if (path === '/sw.js') { body = sw; type = 'application/javascript' }
     else if (path === '/manifest.webmanifest') { body = manifest; type = 'application/manifest+json' }
     else if (Object.hasOwn(icons, path)) { body = bytes(icons[path]); type = 'image/png' }

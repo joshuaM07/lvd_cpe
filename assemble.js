@@ -1,11 +1,12 @@
 // Keep the shipped Three.js runtime. Replace the old building and seating sections
 // by their stable delimiters before Three batches geometry by material.
-export function assemble(html, booth, views, building='') {
+export function assemble(html, booth, views, building='', renderer) {
   function section(from, until, source){
     const i=html.indexOf(from), j=html.indexOf(until,i+from.length)
     if(i<0||j<0)throw Error('Room section missing '+from)
     html=html.slice(0,i)+source+html.slice(j)
   }
+  if(renderer)section('var Qi=new ni(', 'document.body.prepend(Qi.domElement)', renderer)
   section('st="Floor";xe(8947072','function Hs(',building)
   section('st="Side galleries";for(let i of[-1,1])Hs','st="Ceiling";','')
   section('for(let e=0;e<21;e++)','location.hash==',`
@@ -21,18 +22,7 @@ export function assemble(html, booth, views, building='') {
       if(i<0||z>-8.3) Mc(i*7.36,3.16,z,-i*1.36)
     }
    }
-   // Each bank shares geometry. Draw one batch per material instead of per chair.
-   for(const bank of [Jh,Kh]){
-     const seats=bank.children.slice()
-     for(const seat of seats)seat.updateMatrix()
-     bank.clear()
-     for(const part of ci.Chair.children){
-       const batch=new Wr(part.geometry,part.material,seats.length)
-       seats.forEach((seat,n)=>batch.setMatrixAt(n,seat.matrix))
-       batch.instanceMatrix.needsUpdate=true
-       bank.add(batch)
-     }
-   }`)
+`)
   section('o_.forEach(([i,e,t],n)=>','var _o=','')
   section('st="Flowers";','st="Chair";','')
   // Clear the view between the console and the drum shield.
