@@ -17,7 +17,34 @@ const yard=(x,y,z)=>[(x-724)/8,y,(z-498)/8]
   Bt(new dn(r,r,h,20).scale(1,1,s),c,...P(x,y,z))
  }
  function stick(c,a,b,r){rt(c,P(...a),P(...b),r)}
- function blob(c,x,y,z,a,b,d){Bt(new Qr(1,7,5).scale(a,b,d),c,...P(x,y,z))}
+ // Generate broken, overlapping leaf silhouettes in a few shared triangle batches.
+ let leafSeed=9991
+ const dice=()=>((leafSeed=Math.imul(leafSeed,1664525)+1013904223>>>0)/4294967296)
+ const leaves={}
+ function blade(c,o,u,v){
+  const p=leaves[c]??=[]
+  const edge=(a,b)=>{for(let i=0;i<3;i++)p.push(o[i]+u[i]*a+v[i]*b)}
+  edge(-1,0);edge(0,1);edge(1,0);edge(1,0);edge(0,-1);edge(-1,0)
+ }
+ function blob(c,x,y,z,a,b,d){
+  const o=P(x,y,z)
+  const red=[0x993c51,0xe4665a,0xb54350].includes(c)
+  const shade=red?0x435727:c
+  const geo=new Qr(1,9,6),pos=geo.attributes.position
+  for(let j=0;j<pos.count;j++){
+   const t=.64+.34*dice()
+   pos.setXYZ(j,pos.getX(j)*a*t,pos.getY(j)*b*t,pos.getZ(j)*d*t)
+  }
+  geo.computeVertexNormals()
+  Bt(geo,shade,...o)
+  for(let j=0;j<(a>1?142:67);j++){
+   const s=dice()*6.28,v=dice()*2-1,r=Math.sqrt(1-v*v),t=.8+.24*dice()
+   const pt=[o[0]+a*t*r*Math.cos(s),y+v*b*t,o[2]+d*t*r*Math.sin(s)]
+   const size=(.17+dice()*.21)*a,phi=dice()*6.28
+   const color=(red&&dice()>.45)?c:[shade,0x697e32,0x425e2c,0x799a49][Math.floor(dice()*4)]
+   blade(color,pt,[Math.sin(phi)*size,size*(dice()-.35),Math.cos(phi)*size],[size*.46*Math.cos(phi),.3*size,-size*.46*Math.sin(phi)])
+  }
+ }
  function wall(x,z,u,v,h){
   line(0xdadacd,x,z,u,v,1.4,h)
   line(white,x,z,u,v,1.75,.086,h)
@@ -81,7 +108,13 @@ const yard=(x,y,z)=>[(x-724)/8,y,(z-498)/8]
    let a=j*2.4,l=r*(.68+rand()*.44),dy=.4+rand()*.45
    for(let q=0;q<4;q++){
     let f=(q+.5)/4
-    const leaf=new Qr(1,5,3).scale(l*.167,.043,l*(.043+.065*Math.sin(Math.PI*f))).rotateZ(Math.atan((dy*3*(1-2*f)-.46)/l)).rotateY(-a)
+    const cos=Math.cos(a),sin=Math.sin(a)
+    for(let t=0;t<5;t++)for(let side of [-1,1]){
+     const m=(q*5+t)/20,s=side*.21*l*Math.sin(Math.PI*m)
+     const base=P(x+1+8*l*m*cos-4*s*sin,h+dy*3*m*(1-m)-m*.46-.09,z+l*m*8*sin+4*s*cos)
+     blade(side>0?0x709a48:0x437338,base,[.09*cos-.65*s*sin,-.14,.09*sin+.65*s*cos],[.037*cos,0,.037*sin])
+    }
+    const leaf=new Qr(1,5,3).scale(l*.167,.023,l*(.019+.019*Math.sin(Math.PI*f))).rotateZ(Math.atan((dy*3*(1-2*f)-.46)/l)).rotateY(-a)
     Bt(leaf,[0x347456,0x5f944b,0x90b84a,0x417939,0x78aa53][(j+q)%5],...P(x+1+8*l*f*Math.cos(a),h+dy*3*f*(1-f)-f*.46,z+l*f*8*Math.sin(a)))
    }
   }
@@ -249,6 +282,39 @@ const yard=(x,y,z)=>[(x-724)/8,y,(z-498)/8]
  for(let k=0;k<10;k++){
    const x=644+rand()*67
    block(0xe0e0d6,x,424+rand()*45,rand()*2+1,rand()*4+1,.003,3.87)
+ }
+ for(const [color,coords] of Object.entries(leaves)){
+   const g=new Rt()
+   g.setAttribute('position',new tt(coords,3))
+   g.setAttribute('uv',new tt(new Float32Array(coords.length/3*2),2))
+   g.computeVertexNormals()
+   Bt(g,+color,0,0,0)
+   rn[color].side=2
+ }
+ // Continuous world-space texture across the traced parking and roof polygons.
+ const grit=document.createElement('canvas')
+ grit.width=grit.height=256
+ const brush=grit.getContext('2d')
+ const raw=brush.createImageData(256,256)
+ if(raw){
+  for(let j=0;j<raw.data.length;j+=4){
+   const tone=135+dice()*120
+   raw.data[j]=raw.data[j+1]=raw.data[j+2]=tone;raw.data[j+3]=255
+  }
+  brush.putImageData(raw,0,0)
+  for(let k=0;k<830;k++){
+   brush.fillStyle=k%3?'#100c0909':'#ffffff1a'
+   brush.beginPath();brush.arc(256*dice(),256*dice(),18*dice(),0,Math.PI*2);brush.fill()
+  }
+  const tex=new Xi(grit)
+  tex.wrapS=tex.wrapT=1000
+  for(let colour of [road,roof,grass,0x373c47,0x9da2a5,0x787f86]){
+   for(let geo of ji.Grounds[colour]||[]){
+    const {position:v,uv}=geo.attributes
+    for(let k=0;k<v.count;k++)uv.setXY(k,v.getX(k)/3,v.getZ(k)/3)
+   }
+   rn[colour].map=tex
+  }
  }
  rn[road].roughness=.93
 }

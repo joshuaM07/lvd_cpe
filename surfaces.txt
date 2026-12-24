@@ -1,0 +1,220 @@
+// Physical control decks. Panel layout coordinates use the manufacturers'
+// top elevations, with +u to the operator's right and +v towards the lip.
+// Paint the silkscreen once. Controls are separately modelled raised meshes.
+function controlSurface(isX32){
+ const W=isX32?1024:700,H=isX32?616:310
+ const width=isX32?.90023:.2375,depth=isX32?.52705:.1035
+ const rise=isX32?.124:.013,angle=Math.atan2(rise,depth)
+ const U=width/W,V=Math.hypot(depth,rise)/H
+ const origin=isX32?[-6.86,.904,2.18]:[-6.97,.8015,-.33]
+ const surface=(u,v,h)=>[origin[0]+(H/2-v)*V*Math.cos(angle)-h*Math.sin(angle),origin[1]+(H/2-v)*V*Math.sin(angle)+h*Math.cos(angle),origin[2]+(u-W/2)*U]
+ const canvas=document.createElement('canvas')
+ canvas.width=W*2;canvas.height=H*2
+ const g=canvas.getContext('2d')
+ g.scale(2,2)
+ const deck=isX32?0xfffffe:0xfffeff
+ const ink=0x17171a,rail=0x3a383b,metal=0xb7b9bc
+ const black='#111116',ivory='#eae9e2',grey='#858388',lamp='#ffb538',mint='#56ffc6'
+ function rect(c,x,y,w,h,r=0){
+  g.fillStyle=c
+  if(!r){g.fillRect(x,y,w,h);return}
+  g.beginPath();g.roundRect(x,y,w,h,r);g.fill()
+ }
+ function label(t,x,y,k=5,c=ivory){
+  g.fillStyle=c;g.textAlign='center';g.textBaseline='middle'
+  g.font='bold '+k+'px Arial, sans-serif';g.fillText(t,x,y)
+ }
+ function print(geom,u,v,h,colour=deck){
+  if(colour===deck){
+   const {position:a,uv}=geom.attributes
+   for(let i=0;i<a.count;i++)uv.setXY(i,(u+a.getZ(i)/U)/W,1-(v-a.getX(i)/V)/H)
+  }
+  Bt(geom,colour,...surface(u,v,h*U),angle)
+ }
+ // Rounded caps in local deck coordinates. The top is inset by the edge radius.
+ function slab(u,v,w,d,y,h,c=deck,r=0){
+  if(!r){print(new fn(d*V,h*U,w*U),u,v,y+h/2,c);return}
+  const a=d*V/2,b=w*U/2,s=new Ps()
+  r*=U
+  s.moveTo(-a+r,-b);s.lineTo(a-r,-b);s.quadraticCurveTo(a,-b,a,-b+r)
+  s.lineTo(a,b-r);s.quadraticCurveTo(a,b,a-r,b);s.lineTo(-a+r,b)
+  s.quadraticCurveTo(-a,b,-a,b-r);s.lineTo(-a,-b+r);s.quadraticCurveTo(-a,-b,-a+r,-b)
+  const lip=Math.min(h*.23,.65)*U
+  const geo=new $r(s,{depth:h*U-2*lip,bevelEnabled:true,bevelSize:lip,bevelThickness:lip,bevelSegments:1,curveSegments:2}).rotateX(-Math.PI/2)
+  print(geo,u,v,y+lip/U,c)
+ }
+ function key(u,v,t='',c=grey,w=14,d=11,y=0,s=4){
+  rect('#0b0a0e',u-w/2-2,v-d/2-1,w+4,d+5,3)
+  rect(c,u-w/2,v-d/2,w,d,2)
+  rect('#ffffff45',u-w/2+1,v-d/2,w-2,.9)
+  if(t)label(t,u,v+.25,s,[ivory,lamp,mint].includes(c)?black:'#fff')
+  slab(u,v,w,d,y,isX32?3:8,deck,isX32?1.5:3)
+ }
+ function knob(u,v,r=10,y=0){
+  for(let i=0;i<17;i++){
+   const a=-2.48+i*.31
+   rect(i<7?'#d44629':'#656367',u+Math.sin(a)*(r+3)-.7,v-Math.cos(a)*(r+3)-.7,1.4,1.4)
+  }
+  for(const [a,b,h,k,c] of [[1.04,1.2,3,0,ink],[.83,.95,13,3,0x29282b],[.74,.84,1,16,rail]])
+    print(new dn(a*r*U,b*r*U,h*U,16),u,v,y+k+h/2,c)
+  slab(u-1,v-r*.5,1.7,r*.54,y+17,.6,metal)
+ }
+ const wall=isX32?32:28
+ // Tapered metal chassis below the fascia and four rubber feet.
+ const base=origin[1]-.778
+ const shape=new Ps([new ie(-depth*.484,-base+.009),new ie(depth*.485,-base+.009),new ie(depth*.486,rise*.486-(isX32?.011:.004)),new ie(-depth*.484,-rise*.484-(isX32?.011:.004))])
+ const bevel=isX32?.004:.0015
+ Bt(new $r(shape,{depth:width-2*wall*U,bevelThickness:bevel,bevelSize:bevel,bevelSegments:3}),ink,origin[0],origin[1],origin[2]-width/2+wall*U)
+ for(let a of [-1,1])for(let b of [-1,1])xe(ink,origin[0]+a*depth*.36,.783,origin[2]+b*width*.4,width*.082,.01,width*.05)
+ rect(isX32?'#504e50':'#27282c',0,0,W,H)
+ if(isX32){
+  slab(512,308,952,597,-14,14,deck,15)
+  for(let u of [35,989]){
+   slab(u,307,40,592,-30,32,0x29282b,17)
+   slab(u,301,16,568,-33,30,ink,7)
+   for(let v of [56,219,550])print(new dn(.0022,.0022,.001,10),u,v,2.3,ink)
+  }
+  slab(512,592,925,32,-12,14,0x282729,8)
+  for(let x=103;x<922;x+=7)if(x<451||x>571)for(let j=0;j<4;j++)rect(black,x+(j%2)*3.5,10+j*4,3,2.6,1)
+  label('△',105,50,35);label('behringer',105,69,11)
+  label('X32',269,51,30);label('POWERED BY MIDAS',345,54,6)
+  for(const [u,v,w,d] of [[70,77,141,148],[215,77,158,148],[377,77,79,148],[459,77,60,148],[851,33,54,192],[908,33,54,192],[459,33,60,40],[813,237,148,39],[813,280,148,158],[813,442,62,95]])rect('#2c2b2e',u,v,w,d,6)
+  for(const [t,u,v] of [['CONFIG / PREAMP',140,83],['GATE',104,158],['DYNAMICS',178,158],['EQUALIZER',293,83],['BUS SENDS',416,83],['MAIN BUS',489,83],['USB RECORDER',489,39],['MONITOR',878,39],['TALKBACK',935,76],['SCENES',887,243],['MUTE GROUPS',844,448]])label(t,u,v)
+  for(const [u,v,t] of [[104,104,'GAIN'],[178,104,'LOW CUT'],[104,180,'THRESHOLD'],[178,180,'THRESHOLD'],[283,103,'Q'],[311,148,'FREQ'],[263,180,'GAIN'],[489,104,'LEVEL'],[489,169,'PAN / BAL'],[878,94,'MONITOR LEVEL'],[878,140,'PHONES LEVEL'],[935,140,'TALK LEVEL']]){
+   knob(u,v);label(t,u,v+18,4)
+  }
+  for(let j=0;j<4;j++){
+   knob(398,104+33*j);key(433,116+25*j,'',j===2?lamp:grey);label((4*j+1)+'–'+(4*j+4),447,116+25*j,4)
+   key(351,116+25*j,'',j?grey:lamp);label(['HIGH','HIGH 2','LOW 2','LOW'][j],335,116+25*j,4)
+  }
+  for(let [u,v,t] of [[91,135,'48 V'],[119,135,'Ø'],[178,135,'LOW CUT'],[104,211,'GATE'],[178,211,'COMP'],[263,211,'EQ'],[252,135,'MODE'],[489,135,'MONO'],[489,204,'STEREO'],[878,178,'MONO'],[878,204,'DIM'],[935,178,'TALK A'],[935,204,'TALK B']]){
+   key(u,v,'',[119,178,878].includes(u)||v===204&&u===489?lamp:grey);label(t,u,v+10,4)
+  }
+  for(let u of [203,365,446,509,895,949])key(u,217,'VIEW',grey,9,6,0,3)
+  for(let v of [54,94])print(new dn(.01,.011,.003,16),935,v,1.5,ink)
+  rect(black,466,45,18,8);rect(ivory,467,47,16,2)
+  // Raised screen bridge, metering ladders, six soft encoders.
+  rect('#343336',526,24,317,201,14)
+  rect('#0c0b10',551,46,282,115,6)
+  slab(684,124,314,198,0,20,deck,12)
+  label('behringer',673,34,13)
+  rect('#122844',558,54,161,94)
+  for(let j=0;j<6;j++){
+   knob(570+j*29,189,7,20)
+   for(let i=0;i<3;i++)rect(['#5e91be','#427baf','#80b9d6'][i],559+j*26.7,68+i*24,25,22)
+   label(['IN','GATE','DYN','EQ','BUS','MAIN'][j],571+j*26.7,143,5)
+   rect(ivory,560+j*26.7,135,23,3)
+  }
+  label('01     HOME        CONFIG       GATE       DYN       EQ       SENDS       MAIN',639,60,4.6,lamp)
+  for(let i=0;i<3;i++)for(let j=0;j<25;j++)rect(j>21?'#ee4d36':j>16?lamp:mint,738+11*i,139-j*3,4,2)
+  ;['HOME','METERS','ROUTING','SETUP','LIBRARY','EFFECTS','MUTE GRP','UTILITY'].forEach((t,i)=>key(806,52+15*i,t,'#222125',28,10,20,5))
+  for(let i=0;i<4;i++)key([768,768,796,815][i],[175,194,185,185][i],'▲▼◀▶'[i],black,11,11,20,6)
+  // 16 inputs, eight group/bus strips, one separate main. 100 mm throw.
+  for(let i=0;i<25;i++){
+   const x=i<16?109+i*26.86:i<24?571+(i-16)*26.86:794
+   rect(i%2?'#272629':'#585659',x-13.2,237,26.4,300,3)
+   key(x,249,'',i===0?mint:grey);label('SELECT',x,260,4.5)
+   for(let j=0;j<12;j++)rect((i*7+1)%13>j?j>9?lamp:mint:black,x-6,296-j*2.65,4,2.25)
+   for(let j=0;j<6;j++)label([0,6,12,18,30,60][j],x+4,265+j*6,3.5)
+   key(x,312);label('SOLO',x,322,4)
+   rect(black,x-12,325,24,19,2)
+   const c=['#3c8fde','#3bb696','#d79f42','#7b61bb','#44a9c8','#e3ad45','#7ad047'][i>>2]
+   rect(c,x-11,326,22,16,1);label(i<16?'CH '+(i+1):i<24?'DCA '+(i-15):'MAIN',x,334,5)
+   key(x,361,'',i===13?'#ff655b':grey);label('MUTE',x,372,4)
+   rect('#0e0d10',x-1.5,392,3,125,1)
+   for(let j=0;j<=40;j++)for(let a of [-1,1]){
+    rect('#ccc8c1',x+(a<0?-10:3),397+j*2.84,j%5===0?7:4,.6)
+    if(j%5===0&&a===1)label([10,5,0,5,10,20,30,50,'∞'][j/5],x+10,395+j*2.84,3)
+   }
+   const y=427+((i*17)%37)+(i%3===0?6:0)
+   rect('#101015a1',x-9,y-10,18,28,4)
+   slab(x,y,14,23,0,7,metal,2)
+   for(let j of [-1,1])slab(x,y+8*j,14,6,7,2,0xd8d7d4)
+   slab(x,y,14,2,7,.5,ink)
+  }
+  for(let [x,names] of [[83,['CH 1–16','CH 17–32','AUX IN','BUS MASTERS']],[544,['GROUP','BUS 1–8','BUS 9–16','MATRIX']]]){
+   rect('#2b2b2e',x-11,237,22,300,4)
+   key(x,256);label('SEND',x,267,4)
+   names.forEach((t,j)=>{key(x,368+j*29,'',j?grey:mint);label(t,x,379+j*29,3.5)})
+  }
+  for(let i=0;i<4;i++){
+   let x=834+35.4*i
+   key(x,257,['PREV','NEXT','UNDO','GO'][i],grey,14,10)
+   knob(x,302,9);rect('#183422',x-13,326,25,18,2);label('ENC '+(i+1),x,335,5,mint)
+   for(let j=0;j<2;j++)key(x,361+j*26,''+(5+i+4*j),grey)
+   if(i<3)key(x+16,415,'ABC'[i],i?grey:lamp)
+  }
+  for(let i=0;i<6;i++)key(831+i%2*26,465+23*(i>>1),''+(i+1))
+  slab(920,522,74,157,0,8,ink,10)
+  for(let j=0;j<41;j++)rect('#29292b',887,454+j*3.3,66,1)
+  // Rear view, in metres. Keep the I/O apart from the in-room cable overlays.
+  const rear=(u,v,d=0)=>[origin[0]+depth*.486+d,.778+v,origin[2]+(.5-u/750)*width]
+  function jack(u,v,r=.011,input=true){
+   Bt(new dn(r,r,.007,14).rotateZ(-Math.PI/2),0x49494a,...rear(u,v,.006))
+   Bt(new dn(r*.81,r*.81,.003,14).rotateZ(-Math.PI/2),0x0e0e11,...rear(u,v,.011))
+   if(input)xe(metal,...rear(u,v+.011,.011),.005,.004,.009)
+   else for(let i=0;i<3;i++)rt(metal,rear(u+4*(i-1),v+(i===1?-.004:.003),.012),rear(u+4*(i-1),v+(i===1?-.004:.003),.015),.0012)
+  }
+  for(let row of [0,1])for(let j=0;j<16;j++){
+   const v=.136-row*.039
+   jack(332+j*21.5+(j>7?12:0),v)
+   if(j<8)jack(142+j*21.5,v,.011,false)
+  }
+  for(let u of [72,94])jack(u,.136,.011,false)
+  for(let u of [536,546,589,611,633,655,677])for(let v of [.047,.066])jack(u,v,.005)
+  for(let u of [414,436,370,331,346])jack(u,.055,u<360?.006:.011,u>410)
+  for(let u of [275,295,393]){
+   xe(metal,...rear(u,.052,.005),.004,.016,.017)
+   xe(ink,...rear(u,.052,.008),.004,.012,.014)
+  }
+  xe(rail,...rear(195,.052,.005),.003,.031,.16)
+  xe(ink,...rear(77,.057,.005),.012,.045,.031)
+ }else{
+  slab(350,155,691,302,-24,16,0x16161b,28)
+  slab(350,155,682,296,-8,8,deck,24)
+  label('ATEM Mini Pro',92,36,14)
+  label('Blackmagicdesign',597,36,10,'#b5afa8')
+  for(let j=0;j<3;j++)rect('#ff9524',649,23+j*9,7,7,2)
+  const pair=(x,y,l,r)=>{key(x,y,l,'#141419',25,16,0,7);key(x+37,y,r,'#17171a',25,16,0,7)}
+  for(let j=0;j<4;j++){
+   const x=55+81.5*j
+   if(j<2){
+    pair(x,68,'ON','OFF');pair(x,95,'▲','▼');label('MIC '+(j+1),x+18,113,7)
+   }
+   pair(x,134,'AFV','RESET');pair(x,161,'ON','OFF');pair(x,188,'▲','▼')
+  }
+  for(let j=0;j<2;j++){
+   for(let i=0;i<2;i++){
+    const x=408+37*i,y=68+j*27
+    key(x,y,'',black,25,16);rect(ivory,x-10+9*i,y-6+j*5,11,7)
+   }
+   pair(445,161+27*j,j?'1.5':'0.5',j?'2.0':'1.0')
+  }
+  for(const [x,t,b] of [[482,'ON','OFF'],[563,'ON','OFF'],[608,'REC','STOP'],[645,'ON AIR','OFF']]){
+   key(x,68,t,black,25,16,0,7);key(x,95,b,black,25,16,0,7)
+  }
+  for(let j=0;j<3;j++){
+   pair(526,134+27*j,...[['▌','▬'],['▶▐','▸▐'],['MIX','DIP']][j])
+   pair(608,134+27*j,...[['1','2'],['3','4'],['M/V','PGM']][j])
+  }
+  for(const [t,x,y] of [['PICTURE IN PICTURE',445,113],['KEY',563,113],['RECORD',608,113],['STREAM',645,113],['DURATION',464,205],['EFFECT',544,205],['VIDEO OUT',626,205]])label(t,x,y,7)
+  key(376,226,'STILL',ivory,26,17,0,6);key(376,251,'BLACK',ivory,26,17,0,6)
+  ;['1','2','3','4','CUT','AUTO','FTB'].forEach((t,j)=>key(74+(j>3?j+.79:j)*81.5,239,t,ivory,62,39,0,12))
+  const back=(x,y,d)=>[origin[0]+depth*.486+d,.778+y,origin[2]+(350-x)*U]
+  for(let x of [258,326,394,462,530,201,145]){
+   let w=x===201?.009:.016,h=x===145?.014:.006
+   xe(metal,...back(x,.016,.0016),.002,h,w)
+   xe(ink,...back(x,.016,.0027),.001,h-.0016,w-.002)
+   xe(rail,...back(x,.016,.0033),.0005,.001,w-.004)
+  }
+  for(let x of [89,580,616]){
+   rt(metal,back(x,.016,.001),back(x,.016,.003),x===89?.005:.0031)
+   rt(ink,back(x,.016,.003),back(x,.016,.0035),x===89?.004:.0022)
+  }
+ }
+ const texture=new Xi(canvas)
+ texture.colorSpace='srgb';texture.anisotropy=4
+ const mat=rn[deck]
+ mat.map=texture;mat.roughness=.48
+ mat.userData.print=canvas
+}

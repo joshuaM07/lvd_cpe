@@ -31,3 +31,20 @@ Edit building.txt for the hall, booth.txt for the desks, site.txt for exterior g
 - The curb, tropical planting and stepped front wall follow 2899 at 00:04–00:24. The entrance glazing, ribbed canopy and striped pavers follow 00:28–00:41.
 - The outlined plot follows the wide aerial. Stall lines, water tank and forecourt planting use the tighter aerial. The neighbouring lots are omitted. Roof details, side walls, hidden faces and planting are simplified.
 - The model is the opening screen. Tap the title to choose a view or the roof control to inspect the ground level. The field log, X32 patch list, signal editor and troubleshooting guide are under Tools. The three-dot menu holds import, export and print.
+
+## Equipment references, version 8.0
+
+These are original 3D reconstructions. Dimensions come from product drawings. Placements, finishes, labels and control states are illustrative. No vendor mesh, private recording or photograph is embedded.
+
+- [Full-size Behringer X32](https://www.behringer.com/en/products/0603-ACE) and [manual, page 73](https://cdn-media.empowertribe.com/2f4ea7e0bddc49fcb0880c598930ae2f/X32_M_EN.pdf#page=73). The reference footprint is 900.23 × 527.05 mm. The 16 input strips, 8 bus/DCA strips, main fader and display bridge are modelled separately. The cover in 2896 obscures the installed model. Confirm the variant before using this footprint.
+- [ATEM Mini Pro](https://www.blackmagicdesign.com/products/atemmini/techspecs). The four large sources and record/stream section in 2901 match the Pro family. The ISO suffix, connected inputs and labels need a closer look. Rear ports on both decks show approximate groups. They do not establish a patch.
+- The computer, monitors, receivers, tripods, cameras, stage instruments, router and other unverified items are visual approximations. Confirm each make and model from a readable nameplate. Never infer a cable from a display or LED state.
+
+Open /#x32 and /#atem to inspect the control surfaces, or /#mixer and /#video for their surroundings. Use surfaces.txt for the physical deck geometry and printing. The panel canvas is generated offline in the browser. WebGL uses a depth pass for contact shadows. The fallback reads the same panel with perspective-correct texture coordinates.
+
+## Next capture
+
+1. With the operator present, take a square overhead photograph of each uncovered deck with all edges visible. Add one from a low front corner showing the slope. Include the model suffix.
+2. Photograph the backs without unplugging or moving equipment. Include a wide shot and overlapping close-ups with port names and cable labels visible. Keep passwords, QR codes, serial numbers and faces out of frame.
+3. For each remaining item, photograph it in place and then close enough to read the make and model. Pair both ends of a cable with one identifier.
+4. From the double doors take a slow continuous pass along the desks to the rack and back, then along the hall side of the partition. Keep the same 1× lens, plenty of overlap and steady lighting. Include floor and ceiling joins. Record one measured distance between visible landmarks, ideally the counter length from tiled pier to end wall.

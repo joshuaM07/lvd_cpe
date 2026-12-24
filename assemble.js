@@ -64,7 +64,10 @@ window.markers=()=>{
     .replace('xe(kn,i*.27,1,.52','xe(kn,i*.27,.55,-1.89')
     .replace('xe(kn,0,.77,.52','xe(kn,0,.32,-1.89')
     .replace('kn,0,1.52,.52','kn,0,1.07,-1.89')
-    .replace('var pn=new St',`for(const [x,y,z,c,k] of [[-7.6,2.65,-1.4,0xd7eaff,5],[-7.6,2.65,2,0xffdea5,4],[-7,6,-3.8,0xabc8ff,8],[1,5.65,1,0xffdaac,12]]){
+    .replace('new no(16775935,15324096,1.73)','new no(0xfffcfb,0x9b89a2,1.22)')
+    .replace('new so(16774367,1.38)','new so(0xfff4eb,1.88)')
+    .replace('22,10);e.position.set(0,5.4','14,10);e.position.set(0,5.05')
+    .replace('var pn=new St',`for(const [x,y,z,c,k] of [[-7.6,2.39,-1.4,0xd7eaff,2.6],[-7.6,2.39,2,0xffe4ce,2.5],[-7,6,-3.8,0xabc8ff,8],[1,5.65,1,0xffdaac,12]]){
        const lamp=new Os(c,k,5);lamp.position.set(x,y,z);zn.add(lamp)
     }var pn=new St`)
     .replace('var ci={};function Sc',()=>booth+'\nvar ci={};function Sc')

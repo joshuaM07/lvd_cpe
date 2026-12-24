@@ -1,9 +1,120 @@
+// Render to a colour and depth pair. The second pass uses the same camera
+// depth as the room. Radii in metres keep occlusion local on the desk.
+function shadedRenderer(canvas,context){
+ const web=new ni({canvas,context,alpha:true,antialias:false,preserveDrawingBuffer:true})
+ const target=new En(1,1,{depthTexture:new Vr(1,1),samples:Math.min(2,web.capabilities.maxSamples)})
+ target.texture.colorSpace='srgb'
+ const pass=new wn,ortho=new zr(-1,1,1,-1,0,2)
+ const uniforms={
+  photo:{value:target.texture},zMap:{value:target.depthTexture},
+  optics:{value:$i(1,1,1)},farClip:{value:340},eye:{value:null},skyMode:{value:0}
+ }
+ const matte=new nn({
+  uniforms,depthTest:false,depthWrite:false,
+  vertexShader:`
+   varying vec2 screen;
+   void main(){screen=position.xy*.5+.5;gl_Position=vec4(position.xy,0.,1.);}
+  `,
+  fragmentShader:`
+   uniform sampler2D photo,zMap;
+   uniform vec3 optics;
+   uniform float farClip,skyMode;
+   uniform mat4 eye;
+   varying vec2 screen;
+   float noise(vec2 p){
+    return fract(52.982*fract(dot(p,vec2(.06711056,.00583715))));
+   }
+   float rangeAt(vec2 uv){
+    float z=texture2D(zMap,uv).r;
+    return optics.z/(1.-z*(1.-optics.z/farClip));
+   }
+   vec3 ray(vec2 uv){return vec3((uv*2.-1.)*optics.xy,-1.);}
+   void main(){
+    vec4 base=texture2D(photo,screen);
+    float d=rangeAt(screen);
+    vec3 at=ray(screen)*d;
+    vec3 n=normalize(cross(dFdx(at),dFdy(at)));
+    vec3 world=(eye*vec4(at,1.)).xyz;
+    vec3 dir=normalize(mat3(eye)*at);
+    float seed=noise(gl_FragCoord.xy);
+    vec3 c=base.rgb;
+    if(d>farClip*.992){
+     if(skyMode>.5)c=mix(vec3(.91,.94,.98),vec3(.12,.4,.79),smoothstep(-.12,.65,dir.y));
+    }else{
+     vec2 arm=vec2(cos(seed*6.283),sin(seed*6.283));
+     float occlusion=0.;
+     float radius=clamp(.075*d,.016,.88);
+     for(int i=0;i<18;i++){
+      float f=(float(i)+seed+.5)/18.;
+      vec2 sampleAt=screen+arm*(.04+f*f)*radius/(2.*optics.xy*d);
+      vec3 delta=ray(sampleAt)*rangeAt(sampleAt)-at;
+      float l=max(.00001,length(delta));
+      occlusion+=max(dot(n,delta)/l-.075,0.)*max(1.-l/(radius*1.65),0.);
+      arm=mat2(-.7374,.6755,-.6755,-.7374)*arm;
+     }
+     c*=max(.23,1.-occlusion*.153);
+     // Window light and a satin reflection from the ceiling on the tiled side aisles.
+     if(skyMode<.5&&abs(world.y)<.006&&abs(world.x)>5.7){
+      vec2 reflected=world.xz-dir.xz*2.76/min(dir.y,-.01);
+      vec2 area=abs(vec2(abs(reflected.x)-7.6,mod(reflected.y+2.,4.)-2.));
+      c+=vec3(.5,.49,.44)*exp(-dot(area*vec2(3.,1.5),area*vec2(3.,1.5)))*.55;
+     }
+     // Specular response of the dark monitor glass to the strip lighting.
+     if(abs(world.x+6.605)<.0009&&world.y>.945&&world.y<1.30&&
+       (abs(world.z+1.13)<.294||abs(world.z-1.41)<.238)){
+      vec3 reflected=reflect(dir,vec3(-1.,0.,0.));
+      vec3 hit=world+reflected*(-8.87-world.x)/reflected.x;
+      vec3 tint=mix(vec3(.010,.014,.022),vec3(.051,.039,.03),smoothstep(.8,1.4,hit.z));
+      c+=tint*(.45+pow(1.-abs(dir.x),2.))*(.9+.1*sin(hit.z*4.));
+     }
+     // Small luminance changes in stone, painted surfaces and asphalt.
+     float grain=seed-.5;
+     c*=1.+grain*(skyMode>.5?.11:.049);
+     if(skyMode>.5)c=mix(c,vec3(.63,.72,.87),smoothstep(3.,95.,d)*.30);
+     c*=1.04-.36*dot(screen-.5,screen-.5);
+     c=mix(vec3(.015,.017,.024),c,1.035);
+    }
+    gl_FragColor=vec4(max(c,vec3(0.)),base.a);
+    #include <colorspace_fragment>
+   }
+  `
+ })
+ const quad=new mt(new fn(2,2,.01),matte)
+ quad.frustumCulled=false;pass.add(quad)
+ const render=web.render.bind(web)
+ let queued=false
+ web.render=(scene,camera)=>{
+  camera.updateMatrixWorld()
+  if(queued)return
+  queued=true
+  requestAnimationFrame(()=>{
+   queued=false
+   const w=canvas.width,h=canvas.height
+   if(w<2||h<2)return
+   target.setSize(w,h)
+   uniforms.eye.value=camera.matrixWorld
+   uniforms.skyMode.value=ci.Grounds.visible&&web.getClearAlpha()===1?1:0
+   const p=camera.projectionMatrix.elements
+   uniforms.optics.value.set(1/p[0],1/p[5],camera.near)
+   uniforms.farClip.value=camera.far
+   web.setRenderTarget(target)
+   render(scene,camera)
+   web.setRenderTarget(null)
+   render(pass,ortho)
+  })
+ }
+ return web
+}
 // Keep orbit, camera presets, depth and routes on machines with WebGL disabled.
 // Project the very same triangle batches into a bounded CPU depth buffer.
 function roomRenderer(){
  const canvas=document.createElement('canvas')
  const context=canvas.getContext('webgl2',{alpha:true,antialias:true,preserveDrawingBuffer:true})
- if(context)return new ni({canvas,context,alpha:true,antialias:true,preserveDrawingBuffer:true})
+ if(context)return shadedRenderer(canvas,context)
+ for(const mat of Object.values(rn)){
+  const c=mat.userData.print
+  if(c)mat.panel=c.getContext('2d').getImageData(0,0,c.width,c.height)
+ }
  const ctx=canvas.getContext('2d')
  let frame,depth,w,h,queued=false,sky=0xffe6ddd5
  function size(x,y){
@@ -21,7 +132,7 @@ function roomRenderer(){
   const geom=mesh.geometry,vert=geom.attributes.position.array,norm=geom.attributes.normal.array,idx=geom.index?.array
   const count=idx?idx.length:vert.length/3,mat=mesh.material,hex=mat.color.getHex()
   const r=hex>>16,g=hex>>8&255,b=hex&255,opacity=mat.opacity,wire=mesh.renderOrder>=101
-  const pixels=frame.data
+  const pixels=frame.data,tex=mat.panel,uv=geom.attributes.uv?.array
   for(let n=0;n<count;n+=3){
    let behind=0
    for(let k=0;k<3;k++){
@@ -32,6 +143,12 @@ function roomRenderer(){
     if(d<near)behind++
    }
    if(behind===3)continue
+   if(!behind){
+    if((xyz[0]>xyz[2]&&xyz[3]>xyz[5]&&xyz[6]>xyz[8])||
+       (xyz[0]<-xyz[2]&&xyz[3]<-xyz[5]&&xyz[6]<-xyz[8])||
+       (xyz[1]>xyz[2]&&xyz[4]>xyz[5]&&xyz[7]>xyz[8])||
+       (xyz[1]<-xyz[2]&&xyz[4]<-xyz[5]&&xyz[7]<-xyz[8]))continue
+   }
    let len=0
    // Clip close triangles instead of discarding the floor or ceiling as the eye crosses an edge.
    for(let k=0;k<9;k+=3){
@@ -57,6 +174,11 @@ function roomRenderer(){
     const left=Math.max(0,Math.ceil(x+Math.min(0,dx,ex))),right=Math.min(w-1,Math.floor(x+Math.max(0,dx,ex)))
     const top=Math.max(0,Math.ceil(y+Math.min(0,dy,ey))),bottom=Math.min(h-1,Math.floor(y+Math.max(0,dy,ey)))
     if(left>right||top>bottom)continue
+    // Perspective-correct printing on the deck and raised key caps.
+    const mapped=tex&&len===9&&!behind
+    const u0=mapped?uv[n*2]*z:0,v0=mapped?uv[n*2+1]*z:0
+    const du=mapped?uv[n*2+2]*cut[5]-u0:0,dv=mapped?uv[n*2+3]*cut[5]-v0:0
+    const eu=mapped?uv[n*2+4]*cut[8]-u0:0,ev=mapped?uv[n*2+5]*cut[8]-v0:0
     const dz=cut[k-1]-z,ez=cut[k+2]-z,di=ey/det,dj=-dy/det
     for(let v=top;v<=bottom;v++){
      let i=di*(left-x)-ex*(v-y)/det,j=dj*(left-x)+dx*(v-y)/det
@@ -66,7 +188,15 @@ function roomRenderer(){
       if(!wire&&q<=depth[off])continue
       if(!wire&&opacity===1)depth[off]=q
       const pos=off*4,shade=light*opacity,rest=1-opacity
-      pixels[pos+3]=255;pixels[pos]=r*shade+pixels[pos]*rest
+      pixels[pos+3]=255
+      if(mapped){
+       const x=Math.min(tex.width-1,Math.max(0,Math.floor(tex.width*(u0+du*i+eu*j)/q)))
+       const y=Math.min(tex.height-1,Math.max(0,Math.floor(tex.height*(1-(v0+dv*i+ev*j)/q))))
+       const t=(y*tex.width+x)*4
+       for(let c=0;c<3;c++)pixels[pos+c]=tex.data[t+c]*shade
+       continue
+      }
+      pixels[pos]=r*shade+pixels[pos]*rest
       pixels[pos+1]=g*shade+pixels[pos+1]*rest
       pixels[pos+2]=b*shade+pixels[pos+2]*rest
      }
@@ -102,21 +232,51 @@ function roomRenderer(){
      draw(mesh,instance,view)
     }
    }
-   // Short-range contact shading for the non-WebGL fallback.
-   const data=frame.data,pitch=Math.max(1,Math.round(w/350))
-   for(let y=2*pitch;y<h-2*pitch;y++)for(let x=2*pitch;x<w-2*pitch;x++){
-    const index=y*w+x,q=depth[index]
-    if(!q||!data[4*index+3])continue
-    let count=0
-    for(let k=1;k<=2;k++){
-     const dx=pitch*k,dy=dx*w,lim=q*q*.006*k
-     if(depth[index+dx]-q>lim)count++
-     if(depth[index-dx]-q>lim)count++
-     if(depth[index+dy]-q>lim)count++
-     if(depth[index-dy]-q>lim)count++
+   // Reconstruct world positions once per visible pixel for warm and cool
+   // pools of light. Reject discontinuities outside the local contact radius.
+   const data=frame.data,pitch=Math.max(1,Math.round(w/360))
+   const m=camera.matrixWorld.elements,f=camera.projectionMatrix.elements
+   const outdoors=ci.Grounds.visible,plain=outdoors&&!sky
+   let seed=6419
+   for(let y=0;y<h;y++){
+    const v=(1-2*y/h)/f[5]
+    for(let x=0;x<w;x++){
+     const k=y*w+x,q=depth[k],base=4*k
+     if(!data[base+3])continue
+     if(!q){
+      if(outdoors&&!plain){
+       const t=Math.min(1,Math.max(0,1-y/h))
+       data[base]=229-117*t;data[base+1]=236-54*t;data[base+2]=247-13*t
+      }
+      continue
+     }
+     const u=(2*x/w-1)/f[0],d=1/q
+     const X=m[12]+(m[0]*u+m[4]*v-m[8])*d
+     const Y=m[13]+(m[1]*u+m[5]*v-m[9])*d
+     const Z=m[14]+(m[2]*u+m[6]*v-m[10])*d
+     let shade=.99,red=1,blue=1
+     if(!outdoors){
+      const side=Math.max(0,1-.25*(Math.abs(X)-7.5)**2)
+      const light=side/(.88+(2.65-Y)**2+.67*((Z+27)%2.92-1.46)**2)
+      const key=1/(1+(X+7.54)**2+(Z-2)**2+(Y-2.33)**2)
+      shade=.84+.19*side+.34*light+.32*key+.25/(1+X*X*.1+(Z-1)**2*.12)
+      red+=.14*key;blue+=.14*light-.1*key
+      if(Math.abs(Y)<.006&&side>0)shade+=.037*Math.sin(X*13+Math.sin(Z*23)+Z*9)
+     }
+     if(y>=5*pitch&&y<h-5*pitch&&x>=5*pitch&&x<w-5*pitch){
+      for(let step=1;step<=5;step+=2){
+       const dx=pitch*step,dy=dx*w
+       const ax=(depth[k+dx]-q)/q,bx=(depth[k-dx]-q)/q
+       const ay=(depth[k+dy]-q)/q,by=(depth[k-dy]-q)/q
+       const threshold=.001*step
+       if(ax+bx>threshold&&Math.max(ax,bx)<.13)shade-=.054
+       if(ay+by>threshold&&Math.max(ay,by)<.13)shade-=.054
+      }
+     }
+     seed=Math.imul(1664525,seed)+1013904223|0
+     shade*=1.035-.24*((x/w-.5)**2+(y/h-.5)**2)+seed*1e-11
+     data[base]*=shade*red;data[base+1]*=shade;data[base+2]*=shade*blue
     }
-    const shade=1-.064*Math.max(0,count-3)
-    data[4*index]*=shade;data[4*index+1]*=shade;data[4*index+2]*=shade
    }
    ctx.putImageData(frame,0,0)
   })
